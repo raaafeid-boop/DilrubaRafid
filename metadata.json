@@ -1,0 +1,6 @@
+{
+  "name": "Our Journey to Forever",
+  "description": "An interactive papercraft wedding invitation celebrating two journeys becoming one on 09 December 2026.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
