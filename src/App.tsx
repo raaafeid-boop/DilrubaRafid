@@ -1,12 +1,48 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Heart, Volume2, VolumeX } from 'lucide-react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import { Eye, EyeOff, Heart, Volume2, VolumeX } from 'lucide-react';
 import { AmbientParticles } from './components/AmbientParticles';
+import { BlessingLanterns, type FloatingBlessing } from './components/BlessingLanterns';
 import { BotanicalCorners } from './components/BotanicalCorners';
 import { HeartButton } from './components/HeartButton';
 import { PapercraftCharacter } from './components/PapercraftCharacter';
 import { ReunionConfetti } from './components/ReunionConfetti';
+import { type GuestRecord, type SharedBlessing } from './components/ShowerOfBlessings';
 import { WeddingAnnouncement } from './components/WeddingAnnouncement';
-import { playReunionChord, playStepChime } from './utils/sound';
+import {
+  ADMIN_EMAIL,
+  auth,
+  BLESSING_COLOR_COUNT,
+  BLESSING_MAX_SENDER_LENGTH,
+  BLESSING_MAX_TEXT_LENGTH,
+  db,
+  GUEST_MAX_EMAIL_LENGTH,
+  GUEST_MAX_NAME_LENGTH,
+  GUEST_MAX_PHONE_LENGTH,
+  GUEST_PHONE_PATTERN,
+  handleFirestoreError,
+  OperationType,
+  signInWithGoogle,
+  signOutUser,
+} from './firebase';
+import { playBlessingChime, playReunionChord, playStepChime } from './utils/sound';
+
+const MAX_FLOATING_LANTERNS = 14;
 
 const HUGGING_COUPLE_SRC = `${import.meta.env.BASE_URL}assets/aistudio/cut-out-the-papercraft-couple-cutout-fro__kOB9RqzWd6gYTAGy3-QNA_PqWMST7YSL-rgJ29V5wLKQ_cover_ae5e7b09.png`;
 
@@ -34,8 +70,24 @@ export default function App() {
   const [isHolding, setIsHolding] = useState(false);
   const [isDriftingBack, setIsDriftingBack] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [lanternsVisible, setLanternsVisible] = useState(true);
   const [huggingImgError, setHuggingImgError] = useState(false);
   const [runSessionId, setRunSessionId] = useState(0);
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [sharedWishes, setSharedWishes] = useState<SharedBlessing[]>([]);
+  const [guests, setGuests] = useState<GuestRecord[]>([]);
+  const [currentGuestProfile, setCurrentGuestProfile] = useState<GuestRecord | null>(null);
+  const [firestoreAsyncError, setFirestoreAsyncError] = useState<Error | null>(null);
+  const [floatingBlessings, setFloatingBlessings] = useState<FloatingBlessing[]>([]);
+  const blessingIdRef = useRef(0);
+  const docNumericIdMapRef = useRef<Map<string, number>>(new Map());
+  const seenDocIdsRef = useRef<Set<string>>(new Set());
+  const reunionHydratedRef = useRef(false);
+
+  if (firestoreAsyncError) {
+    throw firestoreAsyncError;
+  }
 
   // Measure stage & character widths for GPU-composited translate3d movement
   const stageRef = useRef<HTMLDivElement>(null);
@@ -104,6 +156,427 @@ export default function App() {
 
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
+
+  // Listen for Google Auth state
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Listen to signed-in guest's own /guests/{uid} profile (requires verified email)
+  useEffect(() => {
+    if (!authReady || !user || !user.emailVerified) {
+      setCurrentGuestProfile(null);
+      return;
+    }
+
+    const guestPath = `guests/${user.uid}`;
+    const unsubscribe = onSnapshot(
+      doc(db, 'guests', user.uid),
+      (docSnap) => {
+        if (!docSnap.exists()) {
+          setCurrentGuestProfile(null);
+          return;
+        }
+        const data = docSnap.data() as {
+          uid?: string;
+          name?: string;
+          email?: string;
+          phone?: string;
+          createdAt?: { toMillis?: () => number } | null;
+        };
+        setCurrentGuestProfile({
+          id: docSnap.id,
+          uid: data.uid ?? user.uid,
+          name: data.name ?? '',
+          email: data.email ?? '',
+          phone: data.phone,
+          createdAtMs: data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.now(),
+        });
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.GET, guestPath);
+        } catch (wrapped) {
+          setFirestoreAsyncError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+      }
+    );
+
+    return () => unsubscribe();
+  }, [authReady, user]);
+
+  // Admin-only real-time listener for all documented guests (Email, Name, Optional Phone)
+  useEffect(() => {
+    const isAdmin = Boolean(user?.emailVerified && user.email === ADMIN_EMAIL);
+    if (!authReady || !isAdmin) {
+      setGuests([]);
+      return;
+    }
+
+    const guestsQuery = query(
+      collection(db, 'guests'),
+      orderBy('createdAt', 'desc'),
+      limit(100)
+    );
+
+    const unsubscribe = onSnapshot(
+      guestsQuery,
+      (snapshot) => {
+        setGuests(
+          snapshot.docs.map((docSnap) => {
+            const data = docSnap.data() as {
+              uid?: string;
+              name?: string;
+              email?: string;
+              phone?: string;
+              createdAt?: { toMillis?: () => number } | null;
+            };
+            return {
+              id: docSnap.id,
+              uid: data.uid ?? docSnap.id,
+              name: data.name ?? '',
+              email: data.email ?? '',
+              phone: data.phone,
+              createdAtMs: data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.now(),
+            };
+          })
+        );
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, 'guests');
+        } catch (wrapped) {
+          setFirestoreAsyncError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+      }
+    );
+
+    return () => unsubscribe();
+  }, [authReady, user]);
+
+  // Real-time Firestore listener for shared wedding blessings
+  useEffect(() => {
+    const path = 'blessings';
+    const blessingsQuery = query(
+      collection(db, path),
+      orderBy('createdAt', 'desc'),
+      limit(25)
+    );
+
+    const unsubscribe = onSnapshot(
+      blessingsQuery,
+      (snapshot) => {
+        const docs: SharedBlessing[] = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data() as {
+            text?: string;
+            sender?: string;
+            colorIndex?: number;
+            createdAt?: { toMillis?: () => number } | null;
+          };
+          return {
+            id: docSnap.id,
+            text: data.text ?? '',
+            sender: data.sender,
+            colorIndex:
+              typeof data.colorIndex === 'number'
+                ? data.colorIndex % BLESSING_COLOR_COUNT
+                : 0,
+            createdAtMs: data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.now(),
+          };
+        });
+
+        setSharedWishes(docs);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, path);
+        } catch (wrapped) {
+          setFirestoreAsyncError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  const getStableNumericId = useCallback((docId: string): number => {
+    const existing = docNumericIdMapRef.current.get(docId);
+    if (existing !== undefined) return existing;
+    const next = ++blessingIdRef.current;
+    docNumericIdMapRef.current.set(docId, next);
+    return next;
+  }, []);
+
+  const showAnnouncementSlotForLanterns = reunionBlend >= 0.5;
+
+  // Sync Firestore wishes into floating multi-colored lanterns once reunited
+  useEffect(() => {
+    if (!showAnnouncementSlotForLanterns) {
+      reunionHydratedRef.current = false;
+      return;
+    }
+
+    const activeWishMap = new Map(sharedWishes.map((w) => [w.id, w]));
+
+    if (!reunionHydratedRef.current) {
+      reunionHydratedRef.current = true;
+      sharedWishes.forEach((w) => seenDocIdsRef.current.add(w.id));
+      const initialWishes = sharedWishes.slice(0, MAX_FLOATING_LANTERNS);
+
+      setFloatingBlessings(
+        initialWishes.map((w, idx) => ({
+          id: getStableNumericId(w.id),
+          pulseKey: 1,
+          text: w.text,
+          sender: w.sender,
+          colorIndex: w.colorIndex,
+          enterDelayMs: idx * 120,
+        }))
+      );
+      return;
+    }
+
+    // Reconcile additions & deletions in real time
+    const newlyArrived = sharedWishes.filter((w) => !seenDocIdsRef.current.has(w.id));
+    if (newlyArrived.length > 0) {
+      newlyArrived.forEach((w) => seenDocIdsRef.current.add(w.id));
+      playBlessingChime(soundEnabledRef.current);
+    }
+
+    const activeNumericIds = new Set(
+      sharedWishes.map((w) => docNumericIdMapRef.current.get(w.id)).filter((n): n is number => n !== undefined)
+    );
+
+    setFloatingBlessings((prev) => {
+      // Drop lanterns whose Firestore document was deleted
+      let next = prev.filter((b) => activeNumericIds.has(b.id));
+
+      // Sync text/color if resolved
+      next = next.map((b) => {
+        const match = sharedWishes.find((w) => docNumericIdMapRef.current.get(w.id) === b.id);
+        return match
+          ? { ...b, text: match.text, sender: match.sender, colorIndex: match.colorIndex }
+          : b;
+      });
+
+      // Append brand-new wishes arriving live
+      for (const w of newlyArrived) {
+        const numId = getStableNumericId(w.id);
+        if (!next.some((b) => b.id === numId)) {
+          next = [
+            ...next,
+            {
+              id: numId,
+              pulseKey: 1,
+              text: w.text,
+              sender: w.sender,
+              colorIndex: w.colorIndex,
+              enterDelayMs: 0,
+            },
+          ];
+        }
+      }
+
+      // If somehow fewer than cap & deletions left room, backfill from top wishes
+      if (next.length === 0 && activeWishMap.size > 0) {
+        return sharedWishes.slice(0, MAX_FLOATING_LANTERNS).map((w, idx) => ({
+          id: getStableNumericId(w.id),
+          pulseKey: 1,
+          text: w.text,
+          sender: w.sender,
+          colorIndex: w.colorIndex,
+          enterDelayMs: idx * 90,
+        }));
+      }
+
+      return next.slice(-MAX_FLOATING_LANTERNS);
+    });
+  }, [sharedWishes, showAnnouncementSlotForLanterns, getStableNumericId]);
+
+  const upsertGuestRecord = useCallback(
+    async (
+      signedInUser: User,
+      nameInput?: string,
+      phoneInput?: string,
+      explicitPhoneUpdate = false
+    ) => {
+      const email = (signedInUser.email ?? '').trim().slice(0, GUEST_MAX_EMAIL_LENGTH);
+      if (!email || !signedInUser.emailVerified) return;
+
+      const guestPath = `guests/${signedInUser.uid}`;
+      const guestRef = doc(db, 'guests', signedInUser.uid);
+
+      let existingData: { name?: string; phone?: string } | null = null;
+      try {
+        const snap = await getDoc(guestRef);
+        if (snap.exists()) {
+          existingData = snap.data() as { name?: string; phone?: string };
+        }
+      } catch (error) {
+        try {
+          handleFirestoreError(error, OperationType.GET, guestPath);
+        } catch (wrapped) {
+          const errObj = wrapped instanceof Error ? wrapped : new Error(String(wrapped));
+          setFirestoreAsyncError(errObj);
+          throw errObj;
+        }
+      }
+
+      const fallbackName = (
+        signedInUser.displayName?.trim() ||
+        email.split('@')[0] ||
+        'Guest'
+      ).slice(0, GUEST_MAX_NAME_LENGTH);
+      const resolvedName = (
+        nameInput?.trim() ||
+        existingData?.name ||
+        fallbackName
+      ).slice(0, GUEST_MAX_NAME_LENGTH);
+
+      const trimmedPhone = (phoneInput ?? '').trim().slice(0, GUEST_MAX_PHONE_LENGTH);
+      const validPhone =
+        trimmedPhone && GUEST_PHONE_PATTERN.test(trimmedPhone) ? trimmedPhone : '';
+
+      if (!existingData) {
+        const createPayload: Record<string, unknown> = {
+          uid: signedInUser.uid,
+          name: resolvedName,
+          email,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        if (validPhone) {
+          createPayload.phone = validPhone;
+        }
+
+        try {
+          await setDoc(guestRef, createPayload);
+        } catch (error) {
+          try {
+            handleFirestoreError(error, OperationType.CREATE, guestPath);
+          } catch (wrapped) {
+            const errObj = wrapped instanceof Error ? wrapped : new Error(String(wrapped));
+            setFirestoreAsyncError(errObj);
+            throw errObj;
+          }
+        }
+        return;
+      }
+
+      const updatePayload: Record<string, unknown> = {
+        name: resolvedName,
+        updatedAt: serverTimestamp(),
+      };
+      if (explicitPhoneUpdate) {
+        if (validPhone) {
+          updatePayload.phone = validPhone;
+        } else if (existingData.phone) {
+          updatePayload.phone = deleteField();
+        }
+      }
+
+      try {
+        await updateDoc(guestRef, updatePayload);
+      } catch (error) {
+        try {
+          handleFirestoreError(error, OperationType.UPDATE, guestPath);
+        } catch (wrapped) {
+          const errObj = wrapped instanceof Error ? wrapped : new Error(String(wrapped));
+          setFirestoreAsyncError(errObj);
+          throw errObj;
+        }
+      }
+    },
+    []
+  );
+
+  const handleSendWish = useCallback(
+    async (text: string, sender?: string, phone?: string) => {
+      let currentUser = auth.currentUser;
+      if (!currentUser) {
+        currentUser = await signInWithGoogle();
+      }
+
+      if (!currentUser.emailVerified) {
+        const unverifiedErr = new Error('Verified email required.') as Error & { code?: string };
+        unverifiedErr.code = 'auth/email-unverified';
+        throw unverifiedErr;
+      }
+
+      const cleanText = text.trim().slice(0, BLESSING_MAX_TEXT_LENGTH);
+      if (!cleanText) return;
+
+      await upsertGuestRecord(currentUser, sender, phone, true);
+
+      const cleanSender = (sender ?? '').trim().slice(0, BLESSING_MAX_SENDER_LENGTH);
+
+      const payload: Record<string, unknown> = {
+        text: cleanText,
+        colorIndex: Math.floor(Math.random() * BLESSING_COLOR_COUNT),
+        authorId: currentUser.uid,
+        createdAt: serverTimestamp(),
+      };
+      if (cleanSender.length > 0) {
+        payload.sender = cleanSender;
+      }
+
+      try {
+        await addDoc(collection(db, 'blessings'), payload);
+      } catch (error) {
+        try {
+          handleFirestoreError(error, OperationType.CREATE, 'blessings');
+        } catch (wrapped) {
+          const errObj = wrapped instanceof Error ? wrapped : new Error(String(wrapped));
+          setFirestoreAsyncError(errObj);
+          throw errObj;
+        }
+      }
+    },
+    [upsertGuestRecord]
+  );
+
+  const handleDeleteWish = useCallback(async (blessingId: string) => {
+    const path = `blessings/${blessingId}`;
+    try {
+      await deleteDoc(doc(db, 'blessings', blessingId));
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.DELETE, path);
+      } catch (wrapped) {
+        const errObj = wrapped instanceof Error ? wrapped : new Error(String(wrapped));
+        setFirestoreAsyncError(errObj);
+        throw errObj;
+      }
+    }
+  }, []);
+
+  const handleDeleteGuest = useCallback(async (guestId: string) => {
+    const path = `guests/${guestId}`;
+    try {
+      await deleteDoc(doc(db, 'guests', guestId));
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.DELETE, path);
+      } catch (wrapped) {
+        const errObj = wrapped instanceof Error ? wrapped : new Error(String(wrapped));
+        setFirestoreAsyncError(errObj);
+        throw errObj;
+      }
+    }
+  }, []);
+
+  const handleSignIn = useCallback(async () => {
+    const signedInUser = await signInWithGoogle();
+    await upsertGuestRecord(signedInUser);
+  }, [upsertGuestRecord]);
+
+  const handleSignOut = useCallback(async () => {
+    await signOutUser();
+  }, []);
 
   const beginReunion = useCallback(() => {
     const st = physicsRef.current;
@@ -319,6 +792,9 @@ export default function App() {
     setAnnouncementBlend(0);
     setIsHolding(false);
     setIsDriftingBack(false);
+    reunionHydratedRef.current = false;
+    seenDocIdsRef.current.clear();
+    setFloatingBlessings([]);
     setRunSessionId((id) => id + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -387,9 +863,35 @@ export default function App() {
         burstKey={runSessionId}
         originElementRef={stageRef}
       />
+      <BlessingLanterns
+        items={floatingBlessings}
+        visible={lanternsVisible}
+        onTouchLantern={() => playBlessingChime(soundEnabledRef.current)}
+      />
 
-      {/* Minimal Sound Toggle */}
-      <div className="fixed right-4 top-4 z-30">
+      {/* Minimal Top-Right Utility Controls (One-Click Lantern Toggle + Sound Toggle) */}
+      <div className="fixed right-4 top-4 z-30 flex items-center gap-2">
+        {showAnnouncementSlot && (
+          <button
+            type="button"
+            onClick={() => setLanternsVisible((v) => !v)}
+            aria-pressed={!lanternsVisible}
+            aria-label={lanternsVisible ? 'Hide floating lanterns' : 'Show floating lanterns'}
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#D8B48A]/50 bg-white/88 px-3.5 text-xs font-medium text-[#7A1C38] shadow-xs backdrop-blur-xs transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F]"
+          >
+            {lanternsVisible ? (
+              <>
+                <EyeOff className="h-3.5 w-3.5 text-[#A6264B]" aria-hidden="true" />
+                <span>Hide lanterns</span>
+              </>
+            ) : (
+              <>
+                <Eye className="h-3.5 w-3.5 text-[#A6264B]" aria-hidden="true" />
+                <span>Show lanterns</span>
+              </>
+            )}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setSoundEnabled((v) => !v)}
@@ -407,7 +909,10 @@ export default function App() {
       {/* Main Centered Invitation Canvas */}
       <main className="relative z-20 mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-start px-3 pt-10 pb-10 sm:px-6 sm:pt-12 md:pt-14">
         {/* Centered Header Title & Subtitle */}
-        <header className="mx-auto flex w-full max-w-2xl flex-col items-center text-center">
+        <header
+          data-lantern-avoid="true"
+          className="mx-auto flex w-full max-w-2xl flex-col items-center text-center"
+        >
           <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-[#7A1C38] text-balance drop-shadow-[0_2px_10px_rgba(255,255,255,0.8)]">
             Our Journey to Forever
           </h1>
@@ -529,7 +1034,10 @@ export default function App() {
                   />
 
                   {/* 1fr - auto - 1fr locks the Heart dead-center regardless of name lengths */}
-                  <div className="relative grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4">
+                  <div
+                    data-lantern-avoid="true"
+                    className="relative grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4"
+                  >
                     <span className="text-right font-serif text-3xl sm:text-4xl md:text-[2.6rem] font-semibold tracking-wide text-[#7A1C38] drop-shadow-[0_2px_10px_rgba(255,250,244,0.95)]">
                       Rafid
                     </span>
@@ -649,6 +1157,16 @@ export default function App() {
               <WeddingAnnouncement
                 revealBlend={announcementBlend}
                 onReplay={handleReplay}
+                wishes={sharedWishes}
+                guests={guests}
+                currentGuestProfile={currentGuestProfile}
+                user={user}
+                authReady={authReady}
+                onSendWish={handleSendWish}
+                onDeleteWish={handleDeleteWish}
+                onDeleteGuest={handleDeleteGuest}
+                onSignIn={handleSignIn}
+                onSignOut={handleSignOut}
               />
             )}
           </div>

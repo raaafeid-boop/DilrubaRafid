@@ -1,43 +1,41 @@
 import React from 'react';
-import { CalendarPlus, Heart, RotateCcw } from 'lucide-react';
+import type { User } from 'firebase/auth';
+import { Heart, RotateCcw } from 'lucide-react';
 import { WeddingCountdown } from './WeddingCountdown';
+import {
+  ShowerOfBlessings,
+  type GuestRecord,
+  type SharedBlessing,
+} from './ShowerOfBlessings';
 
 interface WeddingAnnouncementProps {
   revealBlend: number; // 0 -> 1 driven continuously by requestAnimationFrame lerp
   onReplay: () => void;
-}
-
-function downloadWeddingCalendarEvent() {
-  const icsContent = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Our Journey to Forever//Wedding Invitation//EN',
-    'CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT',
-    'UID:our-journey-to-forever-20261209@invitation',
-    'DTSTAMP:20261128T000000Z',
-    'DTSTART;VALUE=DATE:20261209',
-    'DTEND;VALUE=DATE:20261210',
-    'SUMMARY:Rafid & Dilruba — Our Wedding Celebration',
-    'DESCRIPTION:Two hearts, two families, and one beautiful promise. Join us as we celebrate Rafid & Dilruba on 09 December 2026!',
-    'END:VEVENT',
-    'END:VCALENDAR',
-  ].join('\r\n');
-
-  const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'Wedding-Invitation-09-December-2026.ics';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  wishes: SharedBlessing[];
+  guests: GuestRecord[];
+  currentGuestProfile: GuestRecord | null;
+  user: User | null;
+  authReady: boolean;
+  onSendWish: (text: string, sender?: string, phone?: string) => Promise<void>;
+  onDeleteWish: (blessingId: string) => Promise<void>;
+  onDeleteGuest: (guestId: string) => Promise<void>;
+  onSignIn: () => Promise<void>;
+  onSignOut: () => Promise<void>;
 }
 
 export const WeddingAnnouncement: React.FC<WeddingAnnouncementProps> = ({
   revealBlend,
   onReplay,
+  wishes,
+  guests,
+  currentGuestProfile,
+  user,
+  authReady,
+  onSendWish,
+  onDeleteWish,
+  onDeleteGuest,
+  onSignIn,
+  onSignOut,
 }) => {
   const isInteractive = revealBlend > 0.75;
   const translateY = (1 - revealBlend) * 20;
@@ -54,7 +52,10 @@ export const WeddingAnnouncement: React.FC<WeddingAnnouncementProps> = ({
       }}
       className="relative z-20 mx-auto w-full max-w-2xl px-4 pb-12 sm:px-6 will-change-[opacity,transform]"
     >
-      <div className="relative mx-auto overflow-hidden rounded-[28px] border border-[#D8B48A]/60 bg-gradient-to-b from-[#FFFDF9] via-[#FDF7F0] to-[#FBF1E8] p-6 sm:p-10 text-center shadow-[0_24px_60px_-16px_rgba(122,28,56,0.16)]">
+      <div
+        data-lantern-avoid="true"
+        className="relative mx-auto overflow-hidden rounded-[28px] border border-[#D8B48A]/60 bg-gradient-to-b from-[#FFFDF9] via-[#FDF7F0] to-[#FBF1E8] p-6 sm:p-10 text-center shadow-[0_24px_60px_-16px_rgba(122,28,56,0.16)]"
+      >
         {/* Inner delicate champagne frame */}
         <div
           aria-hidden="true"
@@ -127,18 +128,23 @@ export const WeddingAnnouncement: React.FC<WeddingAnnouncementProps> = ({
           Two people, two journeys, one destination — forever.
         </p>
 
-        {/* Functional Actions: Save Date + Replay */}
-        <div className="relative mt-7 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            tabIndex={isInteractive ? 0 : -1}
-            onClick={downloadWeddingCalendarEvent}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-gradient-to-r from-[#8B1E3F] to-[#A6264B] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition-transform duration-150 hover:scale-[1.02] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F] whitespace-nowrap shrink-0"
-          >
-            <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-            <span>Save the Date</span>
-          </button>
+        {/* Interactive Shower of Blessings (Connected to Firebase Firestore) */}
+        <ShowerOfBlessings
+          isInteractive={isInteractive}
+          wishes={wishes}
+          guests={guests}
+          currentGuestProfile={currentGuestProfile}
+          user={user}
+          authReady={authReady}
+          onSendWish={onSendWish}
+          onDeleteWish={onDeleteWish}
+          onDeleteGuest={onDeleteGuest}
+          onSignIn={onSignIn}
+          onSignOut={onSignOut}
+        />
 
+        {/* Functional Action: Replay */}
+        <div className="relative mt-7 flex items-center justify-center">
           <button
             type="button"
             tabIndex={isInteractive ? 0 : -1}

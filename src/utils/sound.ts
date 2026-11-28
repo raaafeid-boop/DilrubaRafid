@@ -224,3 +224,19 @@ export function playReunionChord(enabled: boolean): void {
     // Ignore Web Audio policy errors
   }
 }
+
+export function playBlessingChime(enabled: boolean): void {
+  if (!enabled) return;
+  const audio = ensureAudio();
+  if (!audio) return;
+
+  const { ctx, bus } = audio;
+  const now = ctx.currentTime;
+
+  try {
+    playHarpPluck(ctx, bus, 659.25, now, 0.055, 0.9); // E5
+    playHarpPluck(ctx, bus, 1046.5, now + 0.09, 0.05, 1.25); // C6
+  } catch {
+    // Ignore Web Audio policy errors
+  }
+}
