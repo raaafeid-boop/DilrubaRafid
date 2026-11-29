@@ -1,10 +1,12 @@
-// Lush romantic Web Audio synthesizer: celesta/harp plucks, warm pad swell, and stereo shimmer reverb
+// Clean romantic Web Audio chimes:
+// - Instant-unlock audio engine (zero dropped/delayed first clicks)
+// - Celesta/harp running step chimes, reunion glissando, and lantern touch chimes
 
 let audioCtx: AudioContext | null = null;
 let masterBus: GainNode | null = null;
-let lastStepTime = 0;
+let lastStepPerfMs = 0;
 
-function ensureAudio(): { ctx: AudioContext; bus: AudioNode } | null {
+function ensureAudio(): { ctx: AudioContext; bus: GainNode } | null {
   if (typeof window === 'undefined') return null;
 
   if (!audioCtx) {
@@ -14,17 +16,16 @@ function ensureAudio(): { ctx: AudioContext; bus: AudioNode } | null {
     if (!AudioContextClass) return null;
     audioCtx = new AudioContextClass();
 
-    // Master warm filter + dreamy stereo echo/reverb network
     const masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.72;
+    masterGain.gain.value = isWebMuted ? 0 : currentWebVolume * 0.78;
 
     const warmthFilter = audioCtx.createBiquadFilter();
     warmthFilter.type = 'lowpass';
-    warmthFilter.frequency.value = 3200;
+    warmthFilter.frequency.value = 3400;
     warmthFilter.Q.value = 0.5;
 
     const dryGain = audioCtx.createGain();
-    dryGain.gain.value = 0.8;
+    dryGain.gain.value = 0.82;
 
     const delayL = audioCtx.createDelay(1.0);
     delayL.delayTime.value = 0.17;
@@ -38,10 +39,10 @@ function ensureAudio(): { ctx: AudioContext; bus: AudioNode } | null {
 
     const wetFilter = audioCtx.createBiquadFilter();
     wetFilter.type = 'lowpass';
-    wetFilter.frequency.value = 1800;
+    wetFilter.frequency.value = 1850;
 
     const wetGain = audioCtx.createGain();
-    wetGain.gain.value = 0.34;
+    wetGain.gain.value = 0.36;
 
     const merger = audioCtx.createChannelMerger(2);
 
@@ -66,11 +67,58 @@ function ensureAudio(): { ctx: AudioContext; bus: AudioNode } | null {
     masterBus = masterGain;
   }
 
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
+  return masterBus ? { ctx: audioCtx, bus: masterBus } : null;
+}
+
+function withRunningAudio(fn: (ctx: AudioContext, bus: GainNode) => void): void {
+  const audio = ensureAudio();
+  if (!audio) return;
+  const { ctx, bus } = audio;
+
+  if (ctx.state === 'running') {
+    fn(ctx, bus);
+    return;
   }
 
-  return masterBus ? { ctx: audioCtx, bus: masterBus } : null;
+  ctx
+    .resume()
+    .then(() => {
+      if (ctx.state === 'running' && masterBus) {
+        fn(ctx, masterBus);
+      }
+    })
+    .catch(() => {
+      // Ignore autoplay restriction errors
+    });
+}
+
+export function primeWebAudio(): void {
+  const audio = ensureAudio();
+  if (!audio) return;
+  if (audio.ctx.state === 'suspended') {
+    audio.ctx.resume().catch(() => {});
+  }
+}
+
+let currentWebVolume = 0.78;
+let isWebMuted = false;
+
+function syncBusGain(): void {
+  if (!audioCtx || !masterBus) return;
+  const now = audioCtx.currentTime;
+  const target = isWebMuted ? 0 : Math.max(0, Math.min(1, currentWebVolume)) * 0.78;
+  masterBus.gain.cancelScheduledValues(now);
+  masterBus.gain.setTargetAtTime(target, now, 0.04);
+}
+
+export function setWebAudioMuted(muted: boolean): void {
+  isWebMuted = muted;
+  syncBusGain();
+}
+
+export function setWebAudioVolume(volume: number): void {
+  currentWebVolume = Math.max(0, Math.min(1, volume));
+  syncBusGain();
 }
 
 // Dreamy Fmaj9 / Lydian harp scale ascending as the couple gets closer
@@ -94,7 +142,6 @@ function playHarpPluck(
   peakGain: number,
   duration: number
 ) {
-  // Fundamental warm triangle + soft sine overtone
   const osc1 = ctx.createOscillator();
   const osc2 = ctx.createOscillator();
   const noteGain = ctx.createGain();
@@ -110,8 +157,8 @@ function playHarpPluck(
   overtoneGain.gain.exponentialRampToValueAtTime(0.02, startTime + duration * 0.45);
 
   noteGain.gain.setValueAtTime(0.0001, startTime);
-  noteGain.gain.linearRampToValueAtTime(peakGain, startTime + 0.014);
-  noteGain.gain.exponentialRampToValueAtTime(peakGain * 0.35, startTime + duration * 0.25);
+  noteGain.gain.linearRampToValueAtTime(peakGain, startTime + 0.012);
+  noteGain.gain.exponentialRampToValueAtTime(peakGain * 0.36, startTime + duration * 0.25);
   noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
   osc1.connect(noteGain);
@@ -121,122 +168,119 @@ function playHarpPluck(
 
   osc1.start(startTime);
   osc2.start(startTime);
-  osc1.stop(startTime + duration + 0.03);
-  osc2.stop(startTime + duration + 0.03);
+  osc1.stop(startTime + duration + 0.04);
+  osc2.stop(startTime + duration + 0.04);
 }
 
 export function playStepChime(progress: number, enabled: boolean): void {
   if (!enabled) return;
-  const audio = ensureAudio();
-  if (!audio) return;
 
-  const { ctx, bus } = audio;
-  const now = ctx.currentTime;
+  const perfNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (perfNow - lastStepPerfMs < 75) return;
+  lastStepPerfMs = perfNow;
 
-  // Prevent overlapping buzz on rapid taps/holds
-  if (now - lastStepTime < 0.085) return;
-  lastStepTime = now;
+  withRunningAudio((ctx, bus) => {
+    try {
+      const now = ctx.currentTime + 0.005;
+      const index = Math.min(
+        ROMANTIC_SCALE.length - 1,
+        Math.max(0, Math.floor(progress * ROMANTIC_SCALE.length))
+      );
+      const freq = ROMANTIC_SCALE[index];
 
-  try {
-    const index = Math.min(
-      ROMANTIC_SCALE.length - 1,
-      Math.max(0, Math.floor(progress * ROMANTIC_SCALE.length))
-    );
-    const freq = ROMANTIC_SCALE[index];
+      playHarpPluck(ctx, bus, freq, now, 0.082, 0.62);
 
-    playHarpPluck(ctx, bus, freq, now, 0.07, 0.55);
-
-    // Add a delicate fifth shimmer note as they pass halfway
-    if (progress > 0.45) {
-      const harmony = ROMANTIC_SCALE[Math.min(ROMANTIC_SCALE.length - 1, index + 2)];
-      playHarpPluck(ctx, bus, harmony, now + 0.03, 0.028, 0.48);
+      if (progress > 0.4) {
+        const harmony = ROMANTIC_SCALE[Math.min(ROMANTIC_SCALE.length - 1, index + 2)];
+        playHarpPluck(ctx, bus, harmony, now + 0.032, 0.034, 0.54);
+      }
+    } catch {
+      // Ignore Web Audio policy errors
     }
-  } catch {
-    // Ignore Web Audio policy errors
-  }
+  });
 }
 
 export function playReunionChord(enabled: boolean): void {
   if (!enabled) return;
-  const audio = ensureAudio();
-  if (!audio) return;
 
-  const { ctx, bus } = audio;
-  const now = ctx.currentTime;
+  withRunningAudio((ctx, bus) => {
+    const now = ctx.currentTime + 0.008;
 
-  try {
-    // 1. Warm lush string-pad swell underneath (Fmaj9 chord)
-    const padNotes = [174.61, 261.63, 329.63, 440.0]; // F3, C4, E4, A4
-    padNotes.forEach((freq) => {
-      const oscA = ctx.createOscillator();
-      const oscB = ctx.createOscillator();
-      const padGain = ctx.createGain();
+    try {
+      const glissando = [
+        349.23, // F4
+        440.0,  // A4
+        523.25, // C5
+        659.25, // E5
+        783.99, // G5
+        880.0,  // A5
+        1046.5, // C6
+        1318.5, // E6
+      ];
 
-      oscA.type = 'sine';
-      oscB.type = 'triangle';
-      oscA.frequency.setValueAtTime(freq, now);
-      oscB.frequency.setValueAtTime(freq * 1.003, now); // gentle warm chorus detune
-
-      const oscBGain = ctx.createGain();
-      oscBGain.gain.value = 0.25;
-
-      padGain.gain.setValueAtTime(0.0001, now);
-      padGain.gain.linearRampToValueAtTime(0.042, now + 0.45);
-      padGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
-
-      oscA.connect(padGain);
-      oscB.connect(oscBGain);
-      oscBGain.connect(padGain);
-      padGain.connect(bus);
-
-      oscA.start(now);
-      oscB.start(now);
-      oscA.stop(now + 3.5);
-      oscB.stop(now + 3.5);
-    });
-
-    // 2. Ascending romantic harp glissando into Fmaj9 resolution
-    const glissando = [
-      349.23, // F4
-      440.0,  // A4
-      523.25, // C5
-      659.25, // E5
-      783.99, // G5
-      880.0,  // A5
-      1046.5, // C6
-      1318.5, // E6
-      1396.91, // F6
-    ];
-
-    glissando.forEach((freq, idx) => {
-      const start = now + idx * 0.085;
-      const isFinale = idx >= glissando.length - 2;
-      playHarpPluck(
-        ctx,
-        bus,
-        freq,
-        start,
-        isFinale ? 0.068 : 0.055,
-        isFinale ? 2.4 : 1.55
-      );
-    });
-  } catch {
-    // Ignore Web Audio policy errors
-  }
+      glissando.forEach((freq, idx) => {
+        const start = now + idx * 0.075;
+        const isFinale = idx >= glissando.length - 2;
+        playHarpPluck(
+          ctx,
+          bus,
+          freq,
+          start,
+          isFinale ? 0.052 : 0.044,
+          isFinale ? 1.8 : 1.25
+        );
+      });
+    } catch {
+      // Ignore Web Audio policy errors
+    }
+  });
 }
 
 export function playBlessingChime(enabled: boolean): void {
   if (!enabled) return;
-  const audio = ensureAudio();
-  if (!audio) return;
 
-  const { ctx, bus } = audio;
-  const now = ctx.currentTime;
-
-  try {
-    playHarpPluck(ctx, bus, 659.25, now, 0.055, 0.9); // E5
-    playHarpPluck(ctx, bus, 1046.5, now + 0.09, 0.05, 1.25); // C6
-  } catch {
-    // Ignore Web Audio policy errors
-  }
+  withRunningAudio((ctx, bus) => {
+    const now = ctx.currentTime + 0.005;
+    try {
+      playHarpPluck(ctx, bus, 659.25, now, 0.052, 0.9); // E5
+      playHarpPluck(ctx, bus, 1046.5, now + 0.09, 0.046, 1.25); // C6
+    } catch {
+      // Ignore Web Audio policy errors
+    }
+  });
 }
+
+export function playWeddingBellChime(enabled: boolean): void {
+  if (!enabled) return;
+
+  withRunningAudio((ctx, bus) => {
+    const now = ctx.currentTime + 0.004;
+    try {
+      // Crystalline wedding bell partials (F5 + C6 + A6 + C7 shimmer)
+      playHarpPluck(ctx, bus, 698.46, now, 0.048, 1.35);
+      playHarpPluck(ctx, bus, 1046.5, now + 0.04, 0.044, 1.5);
+      playHarpPluck(ctx, bus, 1396.91, now + 0.08, 0.036, 1.65);
+      playHarpPluck(ctx, bus, 1760.0, now + 0.14, 0.026, 1.5);
+    } catch {
+      // Ignore Web Audio policy errors
+    }
+  });
+}
+
+export function playRomanticSparkChime(enabled: boolean, pitchOffset = 0): void {
+  if (!enabled) return;
+
+  withRunningAudio((ctx, bus) => {
+    const now = ctx.currentTime + 0.004;
+    try {
+      const idx = Math.abs(pitchOffset) % (ROMANTIC_SCALE.length - 2);
+      const base = ROMANTIC_SCALE[idx];
+      const fifth = ROMANTIC_SCALE[idx + 2];
+      playHarpPluck(ctx, bus, base * 1.5, now, 0.04, 0.85);
+      playHarpPluck(ctx, bus, fifth * 1.5, now + 0.065, 0.034, 1.05);
+    } catch {
+      // Ignore Web Audio policy errors
+    }
+  });
+}
+

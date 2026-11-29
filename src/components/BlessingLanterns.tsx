@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 
 export interface FloatingBlessing {
   id: number;
@@ -12,6 +13,7 @@ export interface FloatingBlessing {
 interface BlessingLanternsProps {
   items: FloatingBlessing[];
   visible?: boolean;
+  lightsOff?: boolean;
   onTouchLantern?: () => void;
 }
 
@@ -35,7 +37,7 @@ const LANTERN_THEMES: LanternTheme[] = [
     stroke: '#C8783A',
     rib: '#E8A55E',
     rim: '#A9612A',
-    halo: 'rgba(255, 221, 150, 0.78)',
+    halo: 'rgba(255, 221, 150, 0.24)',
   },
   {
     name: 'blush-rose',
@@ -45,7 +47,7 @@ const LANTERN_THEMES: LanternTheme[] = [
     stroke: '#C24D6C',
     rib: '#E88AA3',
     rim: '#9E3755',
-    halo: 'rgba(248, 183, 200, 0.76)',
+    halo: 'rgba(248, 183, 200, 0.24)',
   },
   {
     name: 'peach-coral',
@@ -55,7 +57,7 @@ const LANTERN_THEMES: LanternTheme[] = [
     stroke: '#C96943',
     rib: '#EE9E7A',
     rim: '#A34D2B',
-    halo: 'rgba(252, 197, 162, 0.76)',
+    halo: 'rgba(252, 197, 162, 0.24)',
   },
   {
     name: 'soft-lavender',
@@ -65,7 +67,7 @@ const LANTERN_THEMES: LanternTheme[] = [
     stroke: '#8963B8',
     rib: '#BC9CE3',
     rim: '#6D4A99',
-    halo: 'rgba(219, 195, 245, 0.74)',
+    halo: 'rgba(219, 195, 245, 0.22)',
   },
   {
     name: 'sage-celadon',
@@ -75,7 +77,7 @@ const LANTERN_THEMES: LanternTheme[] = [
     stroke: '#649470',
     rib: '#9BC8A6',
     rim: '#4C7857',
-    halo: 'rgba(197, 227, 203, 0.74)',
+    halo: 'rgba(197, 227, 203, 0.22)',
   },
   {
     name: 'ruby-crimson',
@@ -85,7 +87,7 @@ const LANTERN_THEMES: LanternTheme[] = [
     stroke: '#A32A4A',
     rib: '#D96483',
     rim: '#821B37',
-    halo: 'rgba(240, 151, 172, 0.76)',
+    halo: 'rgba(240, 151, 172, 0.24)',
   },
 ];
 
@@ -116,6 +118,19 @@ interface LanternBody {
   width: number;
   lastRenderedWidth: number;
   height: number;
+}
+
+const MAX_LANTERN_WORDS = 18;
+
+function getLanternDisplay(text: string): { preview: string; isLong: boolean } {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= MAX_LANTERN_WORDS) {
+    return { preview: text, isLong: false };
+  }
+  return {
+    preview: words.slice(0, MAX_LANTERN_WORDS).join(' '),
+    isLong: true,
+  };
 }
 
 function getTagWidth(containerWidth: number): number {
@@ -199,9 +214,10 @@ function findOpenSpawn(
   };
 }
 
-export const BlessingLanterns: React.FC<BlessingLanternsProps> = ({
+export const BlessingLanterns: React.FC<BlessingLanternsProps> = React.memo(({
   items,
   visible = true,
+  lightsOff = false,
   onTouchLantern,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -209,6 +225,24 @@ export const BlessingLanterns: React.FC<BlessingLanternsProps> = ({
   const bodiesRef = useRef<Map<number, LanternBody>>(new Map());
   const itemsRef = useRef<FloatingBlessing[]>(items);
   itemsRef.current = items;
+  const [expandedItem, setExpandedItem] = useState<FloatingBlessing | null>(null);
+
+  useEffect(() => {
+    if (!visible) {
+      setExpandedItem(null);
+    }
+  }, [visible]);
+
+  useEffect(() => {
+    if (!expandedItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setExpandedItem(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [expandedItem]);
 
   const onTouchLanternRef = useRef(onTouchLantern);
   onTouchLanternRef.current = onTouchLantern;
@@ -646,115 +680,224 @@ export const BlessingLanterns: React.FC<BlessingLanternsProps> = ({
 
   if (items.length === 0) return null;
 
+  const modalTheme = expandedItem
+    ? LANTERN_THEMES[expandedItem.colorIndex % LANTERN_THEMES.length]
+    : null;
+
   return (
-    <div
-      ref={containerRef}
-      className={`pointer-events-none absolute inset-0 z-10 overflow-hidden transition-opacity duration-300 ${
-        visible ? 'opacity-100 visible' : 'opacity-0 invisible'
-      }`}
-      aria-hidden="true"
-    >
-      {items.map((item) => {
-        const theme = LANTERN_THEMES[item.colorIndex % LANTERN_THEMES.length];
+    <>
+      <div
+        ref={containerRef}
+        className={`pointer-events-none absolute inset-0 z-10 overflow-hidden transition-opacity duration-300 ${
+          visible ? 'opacity-100 visible' : 'opacity-0 invisible'
+        }`}
+        aria-hidden={!visible}
+      >
+        {items.map((item) => {
+          const theme = LANTERN_THEMES[item.colorIndex % LANTERN_THEMES.length];
+          const { preview, isLong } = getLanternDisplay(item.text);
 
-        return (
-          <div
-            key={item.id}
-            ref={setItemRef(item.id)}
-            style={{ left: 0, top: 0, opacity: 0 }}
-            className="absolute flex flex-col items-center gap-1.5 will-change-[opacity,transform]"
-          >
-            {/* Glowing Multi-Color Papercraft Sky Lantern */}
-            <div className="relative flex items-center justify-center">
-              <span
-                style={{ backgroundColor: theme.halo }}
-                className="absolute inset-0 -m-3 rounded-full blur-md"
-              />
-              <svg
-                viewBox="0 0 40 48"
-                className="relative h-9 w-8 sm:h-10 sm:w-9 drop-shadow-[0_6px_12px_rgba(122,28,56,0.22)]"
-                fill="none"
-              >
-                <defs>
-                  <linearGradient
-                    id={`lanternPaper-${item.id}`}
+          return (
+            <div
+              key={item.id}
+              ref={setItemRef(item.id)}
+              style={{ left: 0, top: 0, opacity: 0 }}
+              className="absolute flex flex-col items-center gap-1.5 will-change-[opacity,transform]"
+            >
+              {/* Translucent Liquid-Glass Sky Lantern */}
+              <div className="relative flex items-center justify-center">
+                <span
+                  style={{
+                    background: `radial-gradient(circle, ${theme.halo} 0%, transparent 72%)`,
+                  }}
+                  className="absolute inset-0 -m-2.5 rounded-full opacity-75"
+                />
+                <svg
+                  viewBox="0 0 40 48"
+                  className="relative h-9 w-8 sm:h-10 sm:w-9"
+                  fill="none"
+                >
+                  <defs>
+                    <linearGradient
+                      id={`lanternPaper-${item.id}`}
+                      x1="20"
+                      y1="3"
+                      x2="20"
+                      y2="38"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0%" stopColor={theme.top} stopOpacity="0.76" />
+                      <stop offset="55%" stopColor={theme.mid} stopOpacity="0.58" />
+                      <stop offset="100%" stopColor={theme.bottom} stopOpacity="0.72" />
+                    </linearGradient>
+                    <radialGradient
+                      id={`lanternFlame-${item.id}`}
+                      cx="50%"
+                      cy="50%"
+                      r="50%"
+                    >
+                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.82" />
+                      <stop offset="55%" stopColor="#FFF5C8" stopOpacity="0.45" />
+                      <stop offset="100%" stopColor="#FFF5C8" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+
+                  {/* Translucent Lantern Glass Body */}
+                  <path
+                    d="M7 13C7 6.8 12.6 3 20 3C27.4 3 33 6.8 33 13L29.2 34.5C28.7 37.1 24.8 39 20 39C15.2 39 11.3 37.1 10.8 34.5L7 13Z"
+                    fill={`url(#lanternPaper-${item.id})`}
+                    stroke="rgba(255,255,255,0.68)"
+                    strokeWidth="1.25"
+                  />
+                  <path
+                    d="M7 13C7 6.8 12.6 3 20 3C27.4 3 33 6.8 33 13L29.2 34.5C28.7 37.1 24.8 39 20 39C15.2 39 11.3 37.1 10.8 34.5L7 13Z"
+                    stroke={theme.stroke}
+                    strokeOpacity="0.52"
+                    strokeWidth="0.9"
+                  />
+
+                  {/* Curved Liquid-Glass Specular Highlight */}
+                  <path
+                    d="M11 10.5C9.7 13.5 10.4 22.5 12 31"
+                    stroke="rgba(255,255,255,0.72)"
+                    strokeWidth="1.35"
+                    strokeLinecap="round"
+                  />
+
+                  {/* Delicate Inner Rib Lines */}
+                  <path
+                    d="M14.5 4.2C13 14 13.4 26 15.2 38"
+                    stroke={theme.rib}
+                    strokeOpacity="0.42"
+                    strokeWidth="0.85"
+                  />
+                  <path
+                    d="M25.5 4.2C27 14 26.6 26 24.8 38"
+                    stroke={theme.rib}
+                    strokeOpacity="0.42"
+                    strokeWidth="0.85"
+                  />
+
+                  {/* Soft Inner Candle Radiance */}
+                  <circle cx="20" cy="24" r="8" fill={`url(#lanternFlame-${item.id})`} />
+                  <ellipse cx="20" cy="26.5" rx="2.3" ry="3.4" fill="#FFFDF8" opacity="0.72" />
+
+                  {/* Bottom Wooden Rim & Tiny Gold Tassel */}
+                  <ellipse cx="20" cy="37.2" rx="7.2" ry="2.1" fill={theme.rim} fillOpacity="0.88" />
+                  <line
                     x1="20"
-                    y1="3"
+                    y1="39.2"
                     x2="20"
-                    y2="38"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <stop offset="0%" stopColor={theme.top} />
-                    <stop offset="55%" stopColor={theme.mid} />
-                    <stop offset="100%" stopColor={theme.bottom} />
-                  </linearGradient>
-                  <radialGradient
-                    id={`lanternFlame-${item.id}`}
-                    cx="50%"
-                    cy="50%"
-                    r="50%"
-                  >
-                    <stop offset="0%" stopColor="#FFFFFF" />
-                    <stop offset="55%" stopColor="#FFF5C8" stopOpacity="0.9" />
-                    <stop offset="100%" stopColor="#FFF5C8" stopOpacity="0" />
-                  </radialGradient>
-                </defs>
+                    y2="44.5"
+                    stroke={theme.stroke}
+                    strokeOpacity="0.75"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="20" cy="45.2" r="1.4" fill="#E3B36C" fillOpacity="0.88" />
+                </svg>
+              </div>
 
-                {/* Lantern Paper Body */}
-                <path
-                  d="M7 13C7 6.8 12.6 3 20 3C27.4 3 33 6.8 33 13L29.2 34.5C28.7 37.1 24.8 39 20 39C15.2 39 11.3 37.1 10.8 34.5L7 13Z"
-                  fill={`url(#lanternPaper-${item.id})`}
-                  stroke={theme.stroke}
-                  strokeWidth="1.2"
-                />
-
-                {/* Curved Paper Rib Lines for Artisanal Depth */}
-                <path
-                  d="M14.5 4.2C13 14 13.4 26 15.2 38"
-                  stroke={theme.rib}
-                  strokeOpacity="0.55"
-                  strokeWidth="0.9"
-                />
-                <path
-                  d="M25.5 4.2C27 14 26.6 26 24.8 38"
-                  stroke={theme.rib}
-                  strokeOpacity="0.55"
-                  strokeWidth="0.9"
-                />
-
-                {/* Warm Inner Candle Radiance */}
-                <circle cx="20" cy="24" r="9" fill={`url(#lanternFlame-${item.id})`} />
-                <ellipse cx="20" cy="26.5" rx="2.6" ry="3.8" fill="#FFFDF8" opacity="0.95" />
-
-                {/* Bottom Wooden Rim & Tiny Gold Tassel */}
-                <ellipse cx="20" cy="37.2" rx="7.2" ry="2.1" fill={theme.rim} />
-                <line
-                  x1="20"
-                  y1="39.2"
-                  x2="20"
-                  y2="44.5"
-                  stroke={theme.stroke}
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                />
-                <circle cx="20" cy="45.2" r="1.4" fill="#E3B36C" />
-              </svg>
-            </div>
-
-            {/* Wish Message Tag */}
-            <div className="w-full rounded-2xl border border-[#E5C8A3]/85 bg-[#FFFDF9]/94 px-2.5 py-1.5 text-center shadow-[0_8px_20px_-6px_rgba(122,28,56,0.18)]">
-              <p className="break-words font-serif text-xs sm:text-sm font-semibold leading-snug text-[#7A1C38]">
-                {item.text}
-              </p>
-              {item.sender && (
-                <p className="mt-0.5 truncate font-sans text-[10px] font-medium text-[#8C646B]">
-                  — {item.sender}
+              {/* Translucent Liquid-Glass Wish Message Tag */}
+              <div
+                className={`w-full rounded-2xl px-2.5 py-1.5 text-center backdrop-blur-[2px] transition-colors duration-700 ${
+                  lightsOff
+                    ? 'border border-white/25 bg-[#1B1019]/48 bg-gradient-to-b from-white/16 via-white/8 to-transparent shadow-[inset_0_1px_1px_rgba(255,255,255,0.34),inset_0_-1px_1px_rgba(255,255,255,0.06),0_10px_26px_-8px_rgba(0,0,0,0.55)]'
+                    : 'border border-white/75 bg-white/52 bg-gradient-to-b from-white/62 via-white/40 to-[#FFF6EE]/34 shadow-[inset_0_1px_1px_rgba(255,255,255,0.88),inset_0_-1px_1px_rgba(216,180,138,0.18),0_8px_22px_-8px_rgba(92,48,58,0.15)]'
+                }`}
+              >
+                <p
+                  className={`break-words font-serif text-xs sm:text-sm font-semibold leading-snug transition-colors duration-700 ${
+                    lightsOff ? 'text-[#FFF5EC]' : 'text-[#6B1630]'
+                  }`}
+                >
+                  {preview}
+                  {isLong && (
+                    <button
+                      type="button"
+                      tabIndex={visible ? 0 : -1}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onTouchLanternRef.current?.();
+                        setExpandedItem(item);
+                      }}
+                      className={`pointer-events-auto ml-1 inline cursor-pointer font-sans text-[11px] font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[#8B1E3F] ${
+                        lightsOff
+                          ? 'text-[#F8B4C4] decoration-[#F8B4C4]/70 hover:text-white'
+                          : 'text-[#9C2144] decoration-[#C99870]/80 hover:text-[#6B1630]'
+                      }`}
+                    >
+                      - See more
+                    </button>
+                  )}
                 </p>
-              )}
+                {item.sender && (
+                  <p
+                    className={`mt-0.5 truncate font-sans text-[10px] font-medium transition-colors duration-700 ${
+                      lightsOff ? 'text-[#E4C7BA]' : 'text-[#7A545C]'
+                    }`}
+                  >
+                    — {item.sender}
+                  </p>
+                )}
+              </div>
             </div>
+          );
+        })}
+      </div>
+
+      {/* Full Blessing Reader Modal when "- See more" is clicked */}
+      {expandedItem && modalTheme && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full wedding blessing"
+          onClick={() => setExpandedItem(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#3C262B]/40 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md rounded-3xl border border-[#D8B48A]/75 bg-gradient-to-b from-[#FFFDF9] via-[#FDF7F0] to-[#FBF1E8] p-6 sm:p-8 text-center shadow-[0_24px_60px_-16px_rgba(60,38,43,0.45)]"
+          >
+            <button
+              type="button"
+              onClick={() => setExpandedItem(null)}
+              aria-label="Close blessing"
+              className="absolute right-4 top-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#D8B48A]/50 bg-white/85 text-[#7A1C38] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-[#8B1E3F]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <div className="mx-auto mb-3 flex items-center justify-center">
+              <span
+                style={{ backgroundColor: modalTheme.halo }}
+                className="inline-flex h-12 w-12 items-center justify-center rounded-full"
+              >
+                <svg viewBox="0 0 40 48" className="h-9 w-8" fill="none" aria-hidden="true">
+                  <path
+                    d="M7 13C7 6.8 12.6 3 20 3C27.4 3 33 6.8 33 13L29.2 34.5C28.7 37.1 24.8 39 20 39C15.2 39 11.3 37.1 10.8 34.5L7 13Z"
+                    fill={modalTheme.mid}
+                    stroke={modalTheme.stroke}
+                    strokeWidth="1.4"
+                  />
+                  <ellipse cx="20" cy="25" rx="3" ry="4" fill="#FFFDF8" opacity="0.95" />
+                  <ellipse cx="20" cy="37.2" rx="7.2" ry="2.1" fill={modalTheme.rim} />
+                </svg>
+              </span>
+            </div>
+
+            <p className="font-serif text-xl sm:text-2xl font-semibold leading-relaxed text-[#7A1C38] break-words">
+              &ldquo;{expandedItem.text}&rdquo;
+            </p>
+            {expandedItem.sender && (
+              <p className="mt-3 font-sans text-sm font-medium text-[#8C646B]">
+                — {expandedItem.sender}
+              </p>
+            )}
           </div>
-        );
-      })}
-    </div>
+        </div>
+      )}
+    </>
   );
-};
+});
+

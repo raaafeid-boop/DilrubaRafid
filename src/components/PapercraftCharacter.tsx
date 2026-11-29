@@ -6,17 +6,21 @@ export interface PapercraftCharacterProps {
   runIntensity: number; // 0 (resting) to 1 (full sprint)
   isDriftingBack: boolean;
   isReuniting: boolean;
+  speechBubble?: string | null;
+  onTap?: () => void;
 }
 
 const GROOM_SRC = `${import.meta.env.BASE_URL}assets/aistudio/Analysis_output_1_08831f0a.png`;
 const BRIDE_SRC = `${import.meta.env.BASE_URL}assets/aistudio/Analysis_output_2_f77b4a55.png`;
 
-export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = ({
+export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = React.memo(({
   role,
   stridePhase,
   runIntensity,
   isDriftingBack,
   isReuniting,
+  speechBubble,
+  onTap,
 }) => {
   const [imageError, setImageError] = useState(false);
 
@@ -58,6 +62,10 @@ export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = ({
   const shadowScale = 1 - Math.abs(strideSin) * 0.16 * runIntensity;
   const shadowOpacity = 0.24 - Math.abs(strideSin) * 0.08 * runIntensity;
 
+  // Lively alternating puff waves synced to footfalls
+  const dustWaveA = Math.max(0, Math.sin(stridePhase * 2));
+  const dustWaveB = Math.max(0, Math.cos(stridePhase * 2));
+
   if (imageError) {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center rounded-2xl border border-[#C99870]/30 bg-[#FDF3EA]/90 p-3 text-center">
@@ -69,22 +77,63 @@ export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = ({
   }
 
   return (
-    <div className="relative flex flex-col items-center select-none">
-      {/* Subtle heel dust / petal trail when actively running forward */}
-      {runIntensity > 0.22 && !isDriftingBack && !isReuniting && (
+    <div
+      onPointerDown={(e) => {
+        if (!isReuniting && onTap) {
+          e.stopPropagation();
+          onTap();
+        }
+      }}
+      className="relative flex cursor-pointer flex-col items-center select-none"
+    >
+      {/* Playful Mini Speech Bubble + Blush Heart on Direct Character Tap */}
+      {speechBubble && !isReuniting && (
+        <div
+          role="status"
+          className="pointer-events-none absolute -top-11 sm:-top-12 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-2xl border border-[#D8B48A]/70 bg-[#FFFDF9]/96 px-3 py-1.5 text-center shadow-[0_8px_20px_-6px_rgba(122,28,56,0.22)] backdrop-blur-xs transition-all duration-300"
+        >
+          <span className="inline-flex items-center gap-1 font-serif text-xs sm:text-sm font-semibold text-[#7A1C38]">
+            <span>{speechBubble}</span>
+            <span aria-hidden="true" className="text-[#C93B5B]">♥</span>
+          </span>
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rotate-45 border-b border-r border-[#D8B48A]/70 bg-[#FFFDF9]"
+          />
+        </div>
+      )}
+
+      {/* Lively Papercraft Footstep Dust Puffs & Petals when accelerating or sprinting */}
+      {runIntensity > 0.2 && !isDriftingBack && !isReuniting && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-2 flex items-center gap-1 ${
-            isGroom ? '-left-4 sm:-left-6' : '-right-4 sm:-right-6 flex-row-reverse'
+          className={`pointer-events-none absolute bottom-2 flex items-end gap-1 ${
+            isGroom ? '-left-6 sm:-left-9' : '-right-6 sm:-right-9 flex-row-reverse'
           }`}
           style={{
-            opacity: Math.min(0.85, runIntensity * 0.9),
-            transform: `translate3d(${isGroom ? -Math.abs(strideSin) * 8 : Math.abs(strideSin) * 8}px, ${-Math.abs(strideCos) * 4}px, 0) scale(${0.85 + Math.abs(strideSin) * 0.25})`,
+            opacity: Math.min(0.95, runIntensity * 1.05),
           }}
         >
-          <span className="h-2.5 w-2.5 rounded-full bg-white/80 shadow-xs" />
-          <span className="h-1.5 w-1.5 rounded-full bg-[#F29EB0]/80" />
-          <span className="h-2 w-2 rounded-full bg-white/60" />
+          <span
+            style={{
+              transform: `translate3d(${(isGroom ? -1 : 1) * (4 + dustWaveA * 10)}px, ${-3 - dustWaveA * 6}px, 0) scale(${0.75 + dustWaveA * 0.55})`,
+              opacity: 0.45 + dustWaveA * 0.5,
+            }}
+            className="h-3.5 w-3.5 rounded-full bg-white/85 shadow-[0_2px_6px_rgba(255,255,255,0.6)]"
+          />
+          <span
+            style={{
+              transform: `translate3d(${(isGroom ? -1 : 1) * (2 + dustWaveB * 8)}px, ${-2 - dustWaveB * 8}px, 0) scale(${0.7 + dustWaveB * 0.5})`,
+              opacity: 0.45 + dustWaveB * 0.45,
+            }}
+            className="h-2.5 w-2.5 rounded-full bg-[#FFF7EA]/90"
+          />
+          <span
+            style={{
+              transform: `translate3d(${(isGroom ? -1 : 1) * (1 + dustWaveA * 6)}px, ${-dustWaveB * 5}px, 0) scale(${0.8 + dustWaveA * 0.35})`,
+            }}
+            className="h-2 w-2 rounded-full bg-[#F29EB0]/85"
+          />
         </div>
       )}
 
@@ -338,4 +387,5 @@ export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = ({
       />
     </div>
   );
-};
+});
+

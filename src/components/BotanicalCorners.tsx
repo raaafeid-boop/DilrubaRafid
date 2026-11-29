@@ -106,7 +106,7 @@ function RoseSpray({ className = '' }: { className?: string }) {
   );
 }
 
-export const BotanicalCorners: React.FC = () => {
+export const BotanicalCorners: React.FC = React.memo(() => {
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
       {/* Top Left */}
@@ -119,4 +119,5 @@ export const BotanicalCorners: React.FC = () => {
       <RoseSpray className="absolute -bottom-5 -right-5 h-28 w-28 sm:h-40 sm:w-40 md:h-48 md:w-48 -scale-x-100 -scale-y-100 opacity-85 drop-shadow-sm" />
     </div>
   );
-};
+});
+

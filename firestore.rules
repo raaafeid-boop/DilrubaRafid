@@ -35,12 +35,14 @@ service cloud.firestore {
     }
 
     function isValidBlessing(data) {
-      return data.keys().hasAll(['text', 'colorIndex', 'authorId', 'createdAt'])
+      return data.keys().hasAll(['text', 'sender', 'colorIndex', 'authorId', 'createdAt'])
         && data.keys().hasOnly(['text', 'sender', 'colorIndex', 'authorId', 'createdAt'])
         && data.text is string
         && data.text.size() >= 1
-        && data.text.size() <= 80
-        && (!('sender' in data) || (data.sender is string && data.sender.size() >= 1 && data.sender.size() <= 24))
+        && data.text.size() <= 500
+        && data.sender is string
+        && data.sender.size() >= 1
+        && data.sender.size() <= 24
         && data.colorIndex is int
         && data.colorIndex >= 0
         && data.colorIndex <= 5
@@ -74,7 +76,7 @@ service cloud.firestore {
     }
 
     match /blessings/{blessingId} {
-      // Public wedding blessings guestbook (no PII: only wish text, optional display name, colorIndex, authorId, timestamp)
+      // Public wedding blessings guestbook (no PII: only wish text, display name, colorIndex, authorId, timestamp)
       allow get: if isValidId(blessingId);
       allow list: if true;
 

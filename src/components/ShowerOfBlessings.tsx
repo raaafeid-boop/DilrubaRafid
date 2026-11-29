@@ -44,7 +44,7 @@ interface ShowerOfBlessingsProps {
   currentGuestProfile: GuestRecord | null;
   user: User | null;
   authReady: boolean;
-  onSendWish: (text: string, sender?: string, phone?: string) => Promise<void>;
+  onSendWish: (text: string, sender: string, phone?: string) => Promise<void>;
   onDeleteWish: (blessingId: string) => Promise<void>;
   onDeleteGuest: (guestId: string) => Promise<void>;
   onSignIn: () => Promise<void>;
@@ -79,12 +79,14 @@ export const ShowerOfBlessings: React.FC<ShowerOfBlessingsProps> = ({
   const [deletingGuestId, setDeletingGuestId] = useState<string | null>(null);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [nameRequiredError, setNameRequiredError] = useState(false);
 
   const isAdmin = Boolean(
     user?.emailVerified && user.email === ADMIN_EMAIL
   );
 
   const prefilledUidRef = React.useRef<string | null>(null);
+  const nameInputRef = React.useRef<HTMLInputElement>(null);
 
   // Pre-fill name & optional phone from saved guest document once per signed-in user (never pre-fill from raw email prefix)
   useEffect(() => {
@@ -98,16 +100,26 @@ export const ShowerOfBlessings: React.FC<ShowerOfBlessingsProps> = ({
       const emailPrefix = user.email?.split('@')[0] ?? '';
       if (currentGuestProfile.name && currentGuestProfile.name !== emailPrefix) {
         setSenderName((prev) => prev || currentGuestProfile.name);
+        setNameRequiredError(false);
       }
       setPhoneNumber((prev) => prev || currentGuestProfile.phone || '');
     }
   }, [currentGuestProfile, user]);
 
   const submitWish = async (rawText: string, clearInput = false) => {
-    const cleanText = rawText.trim().slice(0, BLESSING_MAX_TEXT_LENGTH);
-    if (!cleanText || submitting) return;
+    if (submitting) return;
 
-    const cleanSender = senderName.trim().slice(0, BLESSING_MAX_SENDER_LENGTH) || undefined;
+    const cleanSender = senderName.trim().slice(0, BLESSING_MAX_SENDER_LENGTH);
+    if (!cleanSender) {
+      setNameRequiredError(true);
+      setStatusNote('Please enter your name before sending a blessing.');
+      nameInputRef.current?.focus();
+      return;
+    }
+
+    const cleanText = rawText.trim().slice(0, BLESSING_MAX_TEXT_LENGTH);
+    if (!cleanText) return;
+
     const cleanPhone = phoneNumber.trim().slice(0, GUEST_MAX_PHONE_LENGTH);
 
     if (cleanPhone && !GUEST_PHONE_PATTERN.test(cleanPhone)) {
@@ -115,6 +127,7 @@ export const ShowerOfBlessings: React.FC<ShowerOfBlessingsProps> = ({
       return;
     }
 
+    setNameRequiredError(false);
     setSubmitting(true);
     setStatusNote(null);
 
@@ -126,7 +139,11 @@ export const ShowerOfBlessings: React.FC<ShowerOfBlessingsProps> = ({
     } catch (err) {
       const code = (err as { code?: string })?.code ?? '';
       const msg = err instanceof Error ? err.message : '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      if (code === 'auth/missing-sender') {
+        setNameRequiredError(true);
+        setStatusNote('Please enter your name before sending a blessing.');
+        nameInputRef.current?.focus();
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setStatusNote('Sign-in was cancelled. Sign in with Google anytime to share your blessing.');
       } else if (code === 'auth/popup-blocked') {
         setStatusNote('Please allow popups for Google sign-in, then try sending your wish again.');
@@ -248,25 +265,39 @@ export const ShowerOfBlessings: React.FC<ShowerOfBlessingsProps> = ({
         ))}
       </div>
 
-      {/* Custom Short Blessing + Name + Optional Phone Form */}
+      {/* Custom Short Blessing + Mandatory Name + Optional Phone Form */}
       <form
+        noValidate
         onSubmit={handleFormSubmit}
         className="mx-auto mt-4 flex max-w-lg flex-col gap-2"
       >
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <input
+            ref={nameInputRef}
             type="text"
+            required
+            aria-required="true"
+            aria-invalid={nameRequiredError}
             tabIndex={isInteractive ? 0 : -1}
             value={senderName}
-            onChange={(e) => setSenderName(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSenderName(val);
+              if (val.trim()) {
+                setNameRequiredError(false);
+                if (statusNote === 'Please enter your name before sending a blessing.') {
+                  setStatusNote(null);
+                }
+              }
+            }}
             maxLength={BLESSING_MAX_SENDER_LENGTH}
-            placeholder={
-              user?.displayName
-                ? user.displayName.slice(0, BLESSING_MAX_SENDER_LENGTH)
-                : 'Your name'
-            }
-            aria-label="Your name"
-            className="min-h-[44px] flex-1 rounded-xl border border-[#D8B48A]/60 bg-white/90 px-3.5 py-2 text-xs sm:text-sm text-[#3C262B] placeholder:text-[#9D7F84] focus:border-[#8B1E3F] focus:outline-none"
+            placeholder="Your name *"
+            aria-label="Your name (required)"
+            className={`min-h-[44px] flex-1 rounded-xl border px-3.5 py-2 text-xs sm:text-sm text-[#3C262B] placeholder:text-[#9D7F84] transition-colors focus:outline-none ${
+              nameRequiredError
+                ? 'border-[#B92D49] bg-[#FFF5F7] ring-2 ring-[#B92D49]/20 focus:border-[#8B1E3F]'
+                : 'border-[#D8B48A]/60 bg-white/90 focus:border-[#8B1E3F]'
+            }`}
           />
           <input
             type="tel"
@@ -280,22 +311,28 @@ export const ShowerOfBlessings: React.FC<ShowerOfBlessingsProps> = ({
           />
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <input
-            type="text"
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+          <textarea
+            rows={2}
             tabIndex={isInteractive ? 0 : -1}
             value={wishText}
             onChange={(e) => setWishText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void submitWish(wishText, true);
+              }
+            }}
             maxLength={BLESSING_MAX_TEXT_LENGTH}
             placeholder="Write a warm wish..."
             aria-label="Write a warm wish for Rafid and Dilruba"
-            className="min-h-[44px] flex-1 rounded-xl border border-[#D8B48A]/60 bg-white/90 px-3.5 py-2 text-xs sm:text-sm text-[#3C262B] placeholder:text-[#9D7F84] focus:border-[#8B1E3F] focus:outline-none"
+            className="min-h-[52px] flex-1 resize-none rounded-xl border border-[#D8B48A]/60 bg-white/90 px-3.5 py-2.5 text-xs sm:text-sm text-[#3C262B] placeholder:text-[#9D7F84] focus:border-[#8B1E3F] focus:outline-none"
           />
           <button
             type="submit"
             tabIndex={isInteractive ? 0 : -1}
             disabled={!wishText.trim() || submitting}
-            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#8B1E3F] to-[#A6264B] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs transition-transform duration-150 hover:scale-[1.02] active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F] whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#8B1E3F] to-[#A6264B] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-transform duration-150 hover:scale-[1.02] active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F] whitespace-nowrap shrink-0"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{submitting ? 'Sending...' : 'Send'}</span>

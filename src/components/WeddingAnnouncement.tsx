@@ -9,22 +9,22 @@ import {
 } from './ShowerOfBlessings';
 
 interface WeddingAnnouncementProps {
-  revealBlend: number; // 0 -> 1 driven continuously by requestAnimationFrame lerp
+  isInteractive: boolean;
   onReplay: () => void;
   wishes: SharedBlessing[];
   guests: GuestRecord[];
   currentGuestProfile: GuestRecord | null;
   user: User | null;
   authReady: boolean;
-  onSendWish: (text: string, sender?: string, phone?: string) => Promise<void>;
+  onSendWish: (text: string, sender: string, phone?: string) => Promise<void>;
   onDeleteWish: (blessingId: string) => Promise<void>;
   onDeleteGuest: (guestId: string) => Promise<void>;
   onSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
 }
 
-export const WeddingAnnouncement: React.FC<WeddingAnnouncementProps> = ({
-  revealBlend,
+export const WeddingAnnouncement: React.FC<WeddingAnnouncementProps> = React.memo(({
+  isInteractive,
   onReplay,
   wishes,
   guests,
@@ -37,20 +37,14 @@ export const WeddingAnnouncement: React.FC<WeddingAnnouncementProps> = ({
   onSignIn,
   onSignOut,
 }) => {
-  const isInteractive = revealBlend > 0.75;
-  const translateY = (1 - revealBlend) * 20;
-  const scale = 0.97 + revealBlend * 0.03;
-
   return (
     <section
       aria-labelledby="wedding-announcement-heading"
       aria-hidden={!isInteractive}
       style={{
-        opacity: revealBlend,
-        transform: `translate3d(0, ${translateY}px, 0) scale(${scale})`,
         pointerEvents: isInteractive ? 'auto' : 'none',
       }}
-      className="relative z-20 mx-auto w-full max-w-2xl px-4 pb-12 sm:px-6 will-change-[opacity,transform]"
+      className="relative z-20 mx-auto w-full max-w-2xl px-4 pb-12 sm:px-6"
     >
       <div
         data-lantern-avoid="true"
@@ -158,4 +152,5 @@ export const WeddingAnnouncement: React.FC<WeddingAnnouncementProps> = ({
       </div>
     </section>
   );
-};
+});
+

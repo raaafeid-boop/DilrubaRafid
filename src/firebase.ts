@@ -10,7 +10,7 @@ import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 export const ADMIN_EMAIL = 'raaafeid@gmail.com';
-export const BLESSING_MAX_TEXT_LENGTH = 80;
+export const BLESSING_MAX_TEXT_LENGTH = 500;
 export const BLESSING_MAX_SENDER_LENGTH = 24;
 export const BLESSING_COLOR_COUNT = 6;
 export const GUEST_MAX_NAME_LENGTH = 60;
