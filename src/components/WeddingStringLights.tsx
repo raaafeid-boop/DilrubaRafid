@@ -214,8 +214,8 @@ const CanopySvg: React.FC<CanopySvgProps> = ({
   return (
     <svg
       viewBox={`0 0 ${viewWidth} ${viewHeight}`}
-      preserveAspectRatio="xMidYMin slice"
-      className={`${className} pointer-events-none`}
+      preserveAspectRatio="xMidYMin meet"
+      className={`${className} pointer-events-none overflow-visible`}
       fill="none"
     >
       <defs>
@@ -526,22 +526,18 @@ export const WeddingStringLights: React.FC<WeddingStringLightsProps> = React.mem
 }) => {
   const uid = useId().replace(/:/g, '');
   const [litMap, setLitMap] = useState<Record<number, number>>({});
-  const [viewportTier, setViewportTier] = useState<'sm' | 'md' | 'lg'>(() => {
-    if (typeof window === 'undefined') return 'lg';
-    if (window.innerWidth < 640) return 'sm';
-    if (window.innerWidth < 1024) return 'md';
-    return 'lg';
-  });
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window === 'undefined' ? 1440 : Math.max(320, window.innerWidth)
+  );
 
   useEffect(() => {
-    const updateTier = () => {
-      const w = window.innerWidth;
-      const next: 'sm' | 'md' | 'lg' = w < 640 ? 'sm' : w < 1024 ? 'md' : 'lg';
-      setViewportTier((prev) => (prev === next ? prev : next));
+    const updateWidth = () => {
+      const next = Math.max(320, window.innerWidth);
+      setViewportWidth((prev) => (Math.abs(prev - next) <= 1 ? prev : next));
     };
-    updateTier();
-    window.addEventListener('resize', updateTier, { passive: true });
-    return () => window.removeEventListener('resize', updateTier);
+    updateWidth();
+    window.addEventListener('resize', updateWidth, { passive: true });
+    return () => window.removeEventListener('resize', updateWidth);
   }, []);
 
   const handleActivateFixture = (id: number) => {
@@ -558,58 +554,32 @@ export const WeddingStringLights: React.FC<WeddingStringLightsProps> = React.mem
 
   if (opacity <= 0.01) return null;
 
+  const isMobile = viewportWidth < 640;
+  const isTablet = viewportWidth >= 640 && viewportWidth < 1024;
+  const swagCount = isMobile ? 3 : isTablet ? 4 : Math.max(5, Math.round(viewportWidth / 245));
+  const viewHeight = isMobile ? 136 : isTablet ? 166 : 196;
+  const anchorY = isMobile || isTablet ? 4 : 6;
+  const sagDepth = isMobile ? 28 : isTablet ? 38 : 46;
+  const scaleFactor = isMobile ? 0.78 : isTablet ? 0.92 : 1.04;
+
   return (
     <div
       style={{ opacity }}
-      className="pointer-events-none fixed inset-x-0 top-0 z-[19] overflow-hidden select-none will-change-[opacity]"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[19] select-none will-change-[opacity]"
     >
-      {viewportTier === 'sm' && (
-        <CanopySvg
-          idPrefix={`${uid}-m`}
-          viewWidth={420}
-          viewHeight={132}
-          swagCount={4}
-          anchorY={4}
-          sagDepth={40}
-          scaleFactor={0.86}
-          lightsOff={lightsOff}
-          className="block h-[126px] w-full"
-          litMap={litMap}
-          onActivateFixture={handleActivateFixture}
-        />
-      )}
-
-      {viewportTier === 'md' && (
-        <CanopySvg
-          idPrefix={`${uid}-t`}
-          viewWidth={900}
-          viewHeight={142}
-          swagCount={5}
-          anchorY={4}
-          sagDepth={45}
-          scaleFactor={0.95}
-          lightsOff={lightsOff}
-          className="block h-[138px] w-full"
-          litMap={litMap}
-          onActivateFixture={handleActivateFixture}
-        />
-      )}
-
-      {viewportTier === 'lg' && (
-        <CanopySvg
-          idPrefix={`${uid}-d`}
-          viewWidth={1440}
-          viewHeight={158}
-          swagCount={6}
-          anchorY={5}
-          sagDepth={52}
-          scaleFactor={1.06}
-          lightsOff={lightsOff}
-          className="block h-[152px] w-full"
-          litMap={litMap}
-          onActivateFixture={handleActivateFixture}
-        />
-      )}
+      <CanopySvg
+        idPrefix={`${uid}-canopy`}
+        viewWidth={viewportWidth}
+        viewHeight={viewHeight}
+        swagCount={swagCount}
+        anchorY={anchorY}
+        sagDepth={sagDepth}
+        scaleFactor={scaleFactor}
+        lightsOff={lightsOff}
+        className="block w-full"
+        litMap={litMap}
+        onActivateFixture={handleActivateFixture}
+      />
     </div>
   );
 });

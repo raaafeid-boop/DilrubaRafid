@@ -4,6 +4,7 @@ interface Part1InteractiveSkyProps {
   active: boolean;
   opacity: number;
   onCritterChime?: () => void;
+  petalBurstSignal?: { x: number; y: number; key: number; mode?: 'cloud' | 'tree' } | null;
 }
 
 interface TrailParticle {
@@ -92,6 +93,7 @@ export const Part1InteractiveSky: React.FC<Part1InteractiveSkyProps> = React.mem
   active,
   opacity,
   onCritterChime,
+  petalBurstSignal = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const particlesRef = useRef<TrailParticle[]>([]);
@@ -122,6 +124,37 @@ export const Part1InteractiveSky: React.FC<Part1InteractiveSkyProps> = React.mem
 
   const seeds = useMemo(() => CRITTER_SEEDS, []);
 
+  // Gentle cloud-tap scatter or richer tree-canopy falling sakura blossom flurry
+  useEffect(() => {
+    if (!active || !petalBurstSignal) return;
+    const isTree = petalBurstSignal.mode === 'tree';
+    const petalColors = isTree
+      ? ['#F9C5D1', '#F49CB2', '#FFF2F4', '#F6B4C4', '#E97E9A']
+      : ['#F4A4B8', '#E8738E', '#FFF1E8', '#F9C4B4', '#EB8CA4'];
+    const count = isTree ? 30 : 18;
+    const arr = particlesRef.current;
+
+    for (let i = 0; i < count; i++) {
+      const spreadX = (Math.random() - 0.5) * (isTree ? 175 : 140);
+      arr.push({
+        x: petalBurstSignal.x + (Math.random() - 0.5) * (isTree ? 64 : 44),
+        y: petalBurstSignal.y + (Math.random() - 0.5) * (isTree ? 32 : 18),
+        vx: spreadX,
+        vy: isTree ? 34 + Math.random() * 68 : 16 + Math.random() * 44,
+        size: isTree ? 4.8 + Math.random() * 4.4 : 5.2 + Math.random() * 4.2,
+        life: 0,
+        maxLife: isTree ? 2.25 + Math.random() * 1.25 : 1.55 + Math.random() * 0.9,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * (isTree ? 3.8 : 3.2),
+        kind: 'petal',
+        color: petalColors[i % petalColors.length],
+      });
+    }
+    if (arr.length > 220) {
+      arr.splice(0, arr.length - 220);
+    }
+  }, [active, petalBurstSignal]);
+
   const spawnTrail = (x: number, y: number, count: number, burst = false) => {
     const arr = particlesRef.current;
     const kinds: TrailParticle['kind'][] = ['gold', 'heart', 'petal'];
@@ -150,8 +183,8 @@ export const Part1InteractiveSky: React.FC<Part1InteractiveSkyProps> = React.mem
       });
     }
 
-    if (arr.length > 150) {
-      arr.splice(0, arr.length - 150);
+    if (arr.length > 180) {
+      arr.splice(0, arr.length - 180);
     }
   };
 
@@ -328,8 +361,13 @@ export const Part1InteractiveSky: React.FC<Part1InteractiveSkyProps> = React.mem
           ctx.arc(0, 0, p.size, 0, Math.PI * 2);
           ctx.fill();
         } else if (p.kind === 'petal') {
+          const s = p.size;
           ctx.beginPath();
-          ctx.ellipse(0, 0, p.size * 0.45, p.size * 0.78, 0, 0, Math.PI * 2);
+          ctx.moveTo(-s * 0.85, 0);
+          ctx.bezierCurveTo(-s * 0.5, -s * 0.72, s * 0.45, -s * 0.82, s * 0.9, -s * 0.14);
+          ctx.quadraticCurveTo(s * 0.66, 0, s * 0.9, s * 0.14);
+          ctx.bezierCurveTo(s * 0.45, s * 0.82, -s * 0.5, s * 0.72, -s * 0.85, 0);
+          ctx.closePath();
           ctx.fill();
         } else {
           drawHeart(p.size);

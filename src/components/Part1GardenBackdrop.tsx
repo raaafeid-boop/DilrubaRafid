@@ -3,11 +3,37 @@ import React, { useEffect, useRef } from 'react';
 interface Part1GardenBackdropProps {
   progress: number;
   opacity: number;
+  sunRayBurstKey?: number;
+  cloudPuff?: { id: number; key: number } | null;
+  treeRustle?: { side: 'left' | 'right'; key: number } | null;
 }
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
+
+export interface CloudFlightConfig {
+  id: number;
+  topPct: number;
+  widthClass: string;
+  direction: 'right' | 'left';
+  durationSec: number;
+  delaySec: number;
+  bobSec: number;
+  variant: 0 | 1 | 2;
+  opacity: number;
+}
+
+export const PART1_CLOUDS: CloudFlightConfig[] = [
+  { id: 0, topPct: 7, widthClass: 'w-[98px] sm:w-[158px]', direction: 'right', durationSec: 68, delaySec: -10, bobSec: 7.4, variant: 0, opacity: 0.86 },
+  { id: 1, topPct: 16, widthClass: 'w-[90px] sm:w-[144px]', direction: 'left', durationSec: 78, delaySec: -26, bobSec: 8.6, variant: 1, opacity: 0.82 },
+  { id: 2, topPct: 26, widthClass: 'w-[108px] sm:w-[174px]', direction: 'right', durationSec: 86, delaySec: -44, bobSec: 9.2, variant: 2, opacity: 0.84 },
+  { id: 3, topPct: 11, widthClass: 'w-[78px] sm:w-[124px]', direction: 'right', durationSec: 62, delaySec: -38, bobSec: 6.8, variant: 1, opacity: 0.76 },
+  { id: 4, topPct: 36, widthClass: 'w-[94px] sm:w-[150px]', direction: 'left', durationSec: 72, delaySec: -18, bobSec: 8.1, variant: 0, opacity: 0.78 },
+  { id: 5, topPct: 48, widthClass: 'w-[86px] sm:w-[138px]', direction: 'right', durationSec: 92, delaySec: -56, bobSec: 9.5, variant: 2, opacity: 0.72 },
+  { id: 6, topPct: 58, widthClass: 'w-[102px] sm:w-[160px]', direction: 'left', durationSec: 82, delaySec: -6, bobSec: 7.7, variant: 0, opacity: 0.76 },
+  { id: 7, topPct: 68, widthClass: 'w-[82px] sm:w-[128px]', direction: 'right', durationSec: 66, delaySec: -30, bobSec: 7.1, variant: 1, opacity: 0.7 },
+];
 
 function lerpNum(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -92,6 +118,9 @@ const SKY_BIRDS: BirdFlightConfig[] = [
 export const Part1GardenBackdrop: React.FC<Part1GardenBackdropProps> = React.memo(({
   progress,
   opacity,
+  sunRayBurstKey = 0,
+  cloudPuff = null,
+  treeRustle = null,
 }) => {
   const sunGlowRef = useRef<HTMLDivElement>(null);
   const cloudsRef = useRef<HTMLDivElement>(null);
@@ -175,9 +204,15 @@ export const Part1GardenBackdrop: React.FC<Part1GardenBackdropProps> = React.mem
     };
   }, []);
 
+function smoothstepRange(edge0: number, edge1: number, x: number): number {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
   if (opacity <= 0.01) return null;
 
   const sunWarmth = 0.25 + progress * 0.75;
+  const rainbowAlpha = smoothstepRange(0.7, 0.96, progress);
 
   return (
     <div
@@ -185,68 +220,172 @@ export const Part1GardenBackdrop: React.FC<Part1GardenBackdropProps> = React.mem
       style={{ opacity }}
       className="pointer-events-none fixed inset-0 z-[4] overflow-hidden select-none will-change-[opacity]"
     >
-      {/* Rising Golden-Hour Sun Glow behind Mandap (smooth radial-gradient, zero blur pass) */}
+      {/* Pastel Double-Rainbow Arc fading in softly behind the Mandap & Bridge Floral Arch after 70% */}
+      {rainbowAlpha > 0.01 && (
+        <div
+          style={{
+            opacity: (rainbowAlpha * 0.72).toFixed(3),
+            maskImage:
+              'radial-gradient(ellipse 72% 84% at 50% 88%, rgba(0,0,0,0.95) 28%, rgba(0,0,0,0.65) 68%, transparent 100%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 72% 84% at 50% 88%, rgba(0,0,0,0.95) 28%, rgba(0,0,0,0.65) 68%, transparent 100%)',
+          }}
+          className="pointer-events-none absolute bottom-[27%] sm:bottom-[30%] left-1/2 w-[112vw] max-w-[1040px] -translate-x-1/2 will-change-[opacity]"
+        >
+          <svg viewBox="0 0 1000 500" className="h-auto w-full overflow-visible" fill="none">
+            <defs>
+              <filter id="rainbowSoftBlur" x="-6%" y="-6%" width="112%" height="112%">
+                <feGaussianBlur stdDeviation="5.5" />
+              </filter>
+            </defs>
+            <g filter="url(#rainbowSoftBlur)">
+              {/* Faint Outer Secondary Pastel Rainbow (reversed spectrum) */}
+              <path d="M 46 475 A 454 415 0 0 1 954 475" stroke="#D8C2EC" strokeOpacity="0.24" strokeWidth="7" />
+              <path d="M 54 475 A 446 407 0 0 1 946 475" stroke="#BFE0F0" strokeOpacity="0.24" strokeWidth="7" />
+              <path d="M 62 475 A 438 399 0 0 1 938 475" stroke="#C8E4C8" strokeOpacity="0.22" strokeWidth="7" />
+              <path d="M 70 475 A 430 391 0 0 1 930 475" stroke="#FBF0BC" strokeOpacity="0.24" strokeWidth="7" />
+              <path d="M 78 475 A 422 383 0 0 1 922 475" stroke="#F8C8AE" strokeOpacity="0.24" strokeWidth="7" />
+              <path d="M 86 475 A 414 375 0 0 1 914 475" stroke="#F3AFC2" strokeOpacity="0.24" strokeWidth="7" />
+
+              {/* Primary Soft Romantic Pastel Rainbow Arc */}
+              <path d="M 124 478 A 376 342 0 0 1 876 478" stroke="#F2A4BA" strokeOpacity="0.46" strokeWidth="10" />
+              <path d="M 134 478 A 366 332 0 0 1 866 478" stroke="#F9CAAE" strokeOpacity="0.46" strokeWidth="10" />
+              <path d="M 144 478 A 356 322 0 0 1 856 478" stroke="#FDF2BC" strokeOpacity="0.46" strokeWidth="10" />
+              <path d="M 154 478 A 346 312 0 0 1 846 478" stroke="#C6E4C5" strokeOpacity="0.44" strokeWidth="10" />
+              <path d="M 164 478 A 336 302 0 0 1 836 478" stroke="#BCE0F2" strokeOpacity="0.44" strokeWidth="10" />
+              <path d="M 174 478 A 326 292 0 0 1 826 478" stroke="#D8C2EB" strokeOpacity="0.42" strokeWidth="10" />
+            </g>
+          </svg>
+        </div>
+      )}
+
+      {/* Rising Golden-Hour Sun Glow + Luminous Sun Orb behind/above Mandap */}
       <div
         ref={sunGlowRef}
         style={{
           opacity: sunWarmth,
           transform: `translate3d(0px, ${lerpNum(26, -12, progress)}px, 0) scale(${0.86 + progress * 0.28})`,
         }}
-        className="absolute bottom-[40%] sm:bottom-[42%] left-1/2 h-80 w-80 sm:h-[420px] sm:w-[420px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,244,214,0.88)_0%,rgba(255,214,176,0.46)_38%,rgba(255,214,176,0.12)_60%,transparent_76%)] will-change-transform"
-      />
+        className="absolute bottom-[34%] sm:bottom-[37%] left-1/2 h-72 w-72 sm:h-[400px] sm:w-[400px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,244,214,0.88)_0%,rgba(255,214,176,0.46)_38%,rgba(255,214,176,0.12)_60%,transparent_76%)] will-change-transform"
+      >
+        {/* Crisp sunlit golden sun disc positioned cleanly above the Mandap crown */}
+        <div className="absolute left-1/2 top-[26%] sm:top-[25%] h-14 w-14 sm:h-20 sm:w-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,253,242,0.98)_0%,rgba(255,233,174,0.92)_46%,rgba(252,198,128,0.52)_78%,transparent_100%)] shadow-[0_0_32px_rgba(255,222,150,0.75)]" />
+      </div>
 
-      {/* Soft Drifting Papercraft Clouds with Subtle Mouse / Tilt Parallax */}
+      {/* Volumetric Golden Sunbeams sweeping warmly across the Bridge on Sun tap */}
+      {sunRayBurstKey > 0 && (
+        <div
+          key={sunRayBurstKey}
+          className="animate-sun-ray-sweep pointer-events-none fixed left-1/2 bottom-[14%] sm:bottom-[16%] z-[5] h-[54vh] w-[94vw] max-w-4xl origin-top will-change-[opacity,transform]"
+          style={{
+            maskImage:
+              'radial-gradient(ellipse at 50% 6%, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.8) 46%, rgba(0,0,0,0.22) 78%, transparent 100%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse at 50% 6%, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.8) 46%, rgba(0,0,0,0.22) 78%, transparent 100%)',
+          }}
+        >
+          <div
+            className="h-full w-full"
+            style={{
+              background:
+                'conic-gradient(from 138deg at 50% 4%, transparent 0deg, rgba(255,232,166,0.36) 8deg, transparent 17deg, rgba(255,244,205,0.48) 28deg, transparent 38deg, rgba(255,236,178,0.55) 48deg, transparent 58deg, rgba(255,244,205,0.44) 68deg, transparent 78deg, rgba(255,232,166,0.34) 86deg, transparent 96deg)',
+            }}
+          />
+        </div>
+      )}
+
+      {/* Realistic Free-Moving Sunlit Cumulus Clouds drifting smoothly at distinct sky heights */}
       <div
         ref={cloudsRef}
-        className="absolute inset-x-0 top-0 h-[44%] will-change-transform"
+        className="absolute inset-x-0 top-0 h-[46%] overflow-hidden will-change-transform"
       >
-        <svg
-          viewBox="0 0 1440 320"
-          preserveAspectRatio="xMidYMin slice"
-          className="h-full w-full"
-          fill="none"
-        >
-          <g className="animate-float-slow" style={{ animationDuration: '12s' }}>
-            <path
-              d="M90 124C90 107 104 94 121 94C126 78 141 67 159 67C180 67 197 82 200 102C214 103 225 114 225 128C225 142 214 152 199 152H116C101 152 90 140 90 124Z"
-              fill="#FFFDF9"
-              fillOpacity="0.72"
-            />
-          </g>
-
-          <g
-            className="animate-float-slow"
-            style={{ animationDuration: '14s', animationDelay: '-4s' }}
+        {PART1_CLOUDS.map((c) => (
+          <div
+            key={c.id}
+            style={{
+              top: `${c.topPct}%`,
+              left: 0,
+              animationDuration: `${c.durationSec}s`,
+              animationDelay: `${c.delaySec}s`,
+              opacity: c.opacity,
+            }}
+            className={`${
+              c.direction === 'left' ? 'animate-cloud-drift-left' : 'animate-cloud-drift-right'
+            } absolute ${c.widthClass} will-change-transform`}
           >
-            <path
-              d="M1140 108C1140 94 1152 83 1166 83C1173 66 1190 55 1210 55C1233 55 1252 71 1256 93C1272 95 1284 107 1284 122C1284 136 1272 146 1257 146H1166C1151 146 1140 132 1140 108Z"
-              fill="#FFFDF9"
-              fillOpacity="0.68"
-            />
-          </g>
+            <div
+              className="animate-cloud-bob"
+              style={{
+                animationDuration: `${c.bobSec}s`,
+                animationDelay: `${(c.delaySec * 0.4).toFixed(1)}s`,
+              }}
+            >
+              <div
+                key={`cpuff-${c.id}-${cloudPuff?.id === c.id ? cloudPuff.key : 'idle'}`}
+                className={cloudPuff?.id === c.id ? 'animate-cloud-puff' : undefined}
+              >
+                <svg viewBox="0 0 180 96" className="h-auto w-full overflow-visible" fill="none">
+                  <defs>
+                    <linearGradient id={`cloudTop-${c.id}`} x1="0.2" y1="0" x2="0.5" y2="1">
+                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+                      <stop offset="56%" stopColor="#FFF6F0" stopOpacity="0.9" />
+                      <stop offset="100%" stopColor="#F2D7DC" stopOpacity="0.72" />
+                    </linearGradient>
+                    <linearGradient id={`cloudBase-${c.id}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FFF8F3" stopOpacity="0.75" />
+                      <stop offset="100%" stopColor="#EACBD4" stopOpacity="0.48" />
+                    </linearGradient>
+                    <filter id={`cloudSoft-${c.id}`} x="-12%" y="-12%" width="124%" height="124%">
+                      <feGaussianBlur stdDeviation="2.4" />
+                    </filter>
+                  </defs>
 
-          <g
-            className="animate-float-slow"
-            style={{ animationDuration: '16s', animationDelay: '-7s' }}
-          >
-            <path
-              d="M360 176C360 165 369 156 381 156C386 144 398 136 412 136C429 136 443 149 445 165C456 167 464 176 464 186C464 196 455 204 443 204H379C368 204 360 192 360 176Z"
-              fill="#FFF6F0"
-              fillOpacity="0.56"
-            />
-          </g>
+                  {/* Soft atmospheric underside mist */}
+                  <g filter={`url(#cloudSoft-${c.id})`}>
+                    <ellipse
+                      cx="90"
+                      cy="66"
+                      rx={c.variant === 2 ? '72' : '64'}
+                      ry="18"
+                      fill={`url(#cloudBase-${c.id})`}
+                    />
+                  </g>
 
-          <g
-            className="animate-float-slow"
-            style={{ animationDuration: '15s', animationDelay: '-2s' }}
-          >
-            <path
-              d="M930 168C930 156 940 146 953 146C959 133 972 124 988 124C1007 124 1022 138 1025 156C1037 158 1046 167 1046 179C1046 190 1037 199 1025 199H952C940 199 930 185 930 168Z"
-              fill="#FFF8F3"
-              fillOpacity="0.58"
-            />
-          </g>
-        </svg>
+                  {c.variant === 0 ? (
+                    <g filter={`url(#cloudSoft-${c.id})`}>
+                      <circle cx="46" cy="56" r="22" fill={`url(#cloudTop-${c.id})`} />
+                      <circle cx="76" cy="40" r="29" fill={`url(#cloudTop-${c.id})`} />
+                      <circle cx="110" cy="44" r="25" fill={`url(#cloudTop-${c.id})`} />
+                      <circle cx="138" cy="57" r="19" fill={`url(#cloudTop-${c.id})`} />
+                      <ellipse cx="92" cy="60" rx="58" ry="18" fill={`url(#cloudTop-${c.id})`} />
+                    </g>
+                  ) : c.variant === 1 ? (
+                    <g filter={`url(#cloudSoft-${c.id})`}>
+                      <circle cx="42" cy="58" r="19" fill={`url(#cloudTop-${c.id})`} />
+                      <circle cx="68" cy="44" r="24" fill={`url(#cloudTop-${c.id})`} />
+                      <circle cx="98" cy="37" r="27" fill={`url(#cloudTop-${c.id})`} />
+                      <circle cx="129" cy="50" r="21" fill={`url(#cloudTop-${c.id})`} />
+                      <ellipse cx="88" cy="60" rx="54" ry="17" fill={`url(#cloudTop-${c.id})`} />
+                    </g>
+                  ) : (
+                    <g filter={`url(#cloudSoft-${c.id})`}>
+                      <circle cx="38" cy="58" r="21" fill={`url(#cloudTop-${c.id})`} />
+                      <circle cx="68" cy="42" r="27" fill={`url(#cloudTop-${c.id})`} />
+                      <circle cx="102" cy="36" r="30" fill={`url(#cloudTop-${c.id})`} />
+                      <circle cx="136" cy="49" r="23" fill={`url(#cloudTop-${c.id})`} />
+                      <circle cx="154" cy="60" r="15" fill={`url(#cloudTop-${c.id})`} />
+                      <ellipse cx="94" cy="61" rx="64" ry="18" fill={`url(#cloudTop-${c.id})`} />
+                    </g>
+                  )}
+
+                  {/* Sunlit ivory highlights along upper cloud ridges */}
+                  <ellipse cx="78" cy="34" rx="22" ry="10" fill="#FFFFFF" fillOpacity="0.45" />
+                  <ellipse cx="108" cy="39" rx="18" ry="8" fill="#FFFFFF" fillOpacity="0.38" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* Graceful Realistic Gliding Doves & Songbirds with Articulated Feathered Wings */}
@@ -329,7 +468,7 @@ export const Part1GardenBackdrop: React.FC<Part1GardenBackdropProps> = React.mem
       </div>
 
       {/* Lush Back Garden: Layered Hills + Garden Cypresses, Rose Hedges, Flowering Trees + Center Wedding Mandap */}
-      <div className="absolute inset-x-0 bottom-0 h-[72%] sm:h-[75%]">
+      <div className="absolute inset-x-0 bottom-0 h-[62%] sm:h-[66%]">
         {/* Far Papercraft Garden Hill + Distant Cypress & Tree Silhouettes */}
         <svg
           ref={farHillRef}
@@ -366,7 +505,7 @@ export const Part1GardenBackdrop: React.FC<Part1GardenBackdropProps> = React.mem
             transform: 'translate3d(-50%, 0, 0)',
             opacity: 0.54 + progress * 0.4,
           }}
-          className="absolute bottom-[43%] sm:bottom-[45%] left-1/2 w-[185px] sm:w-[245px] md:w-[275px] will-change-transform"
+          className="absolute bottom-[34%] sm:bottom-[36%] left-1/2 w-[170px] sm:w-[235px] md:w-[270px] will-change-transform"
         >
           <svg viewBox="0 0 240 190" className="h-auto w-full" fill="none">
             <defs>
@@ -448,47 +587,35 @@ export const Part1GardenBackdrop: React.FC<Part1GardenBackdropProps> = React.mem
           />
 
           {/* Left blossoming garden tree + lush rose hedges */}
-          <rect x="86" y="106" width="12" height="60" rx="5" fill="#9E7B6E" fillOpacity="0.72" />
-          <circle cx="92" cy="88" r="36" fill="#A6BC9B" fillOpacity="0.78" />
-          <circle cx="64" cy="100" r="24" fill="#B5C9AB" fillOpacity="0.78" />
-          <circle cx="122" cy="98" r="26" fill="#9AB28E" fillOpacity="0.74" />
-          {/* Blossom flowers in left garden tree */}
-          <circle cx="78" cy="78" r="4.5" fill="#F2AEBE" />
-          <circle cx="106" cy="86" r="5" fill="#F6C3CF" />
-          <circle cx="66" cy="104" r="4" fill="#E88AA3" />
-          <circle cx="118" cy="105" r="4" fill="#F2AEBE" />
-          {/* Realistic perched songbird on left garden branch */}
-          <g transform="translate(128, 66)">
-            <line x1="7" y1="10" x2="6.5" y2="14" stroke="#6E4E46" strokeWidth="1" strokeLinecap="round" />
-            <line x1="10" y1="10" x2="10.2" y2="14" stroke="#6E4E46" strokeWidth="1" strokeLinecap="round" />
-            <path d="M2 7 L-5 3.5 L-4 6.5 L2 8.8 Z" fill="#6F444E" />
-            <ellipse cx="7.8" cy="7.4" rx="6" ry="4.1" fill="#8D5A64" />
-            <path d="M5 9.2 C7.8 11.4, 12 10.6, 13.4 7.8 C11.5 9.2, 8 9.6, 5 9.2 Z" fill="#F2DAD3" />
-            <path d="M3.5 6.8 C6.5 4.8, 10 5.4, 10.8 7.6 C8.5 8.8, 5.2 8.4, 3.5 6.8 Z" fill="#6D434D" />
-            <circle cx="12.5" cy="4.4" r="3.1" fill="#8D5A64" />
-            <polygon points="15.2,3.8 18.6,4.6 15.2,5.6" fill="#DDA771" />
-            <circle cx="13.4" cy="4" r="0.65" fill="#23181B" />
+          <g
+            key={treeRustle?.side === 'left' ? `lt-${treeRustle.key}` : 'lt-idle'}
+            className={treeRustle?.side === 'left' ? 'animate-tree-sway' : undefined}
+            style={{ transformOrigin: '114px 166px' }}
+          >
+            <rect x="108" y="76" width="12" height="90" rx="5" fill="#9E7B6E" fillOpacity="0.72" />
+            <circle cx="114" cy="56" r="36" fill="#A6BC9B" fillOpacity="0.8" />
+            <circle cx="86" cy="68" r="24" fill="#B5C9AB" fillOpacity="0.8" />
+            <circle cx="144" cy="66" r="26" fill="#9AB28E" fillOpacity="0.76" />
+            {/* Blossom flowers in left garden tree */}
+            <circle cx="98" cy="46" r="4.5" fill="#F2AEBE" />
+            <circle cx="128" cy="54" r="5" fill="#F6C3CF" />
+            <circle cx="86" cy="72" r="4" fill="#E88AA3" />
+            <circle cx="140" cy="73" r="4" fill="#F2AEBE" />
           </g>
 
           {/* Right blossoming garden tree + lush rose hedges */}
-          <rect x="1340" y="104" width="12" height="60" rx="5" fill="#9E7B6E" fillOpacity="0.72" />
-          <circle cx="1346" cy="86" r="36" fill="#A6BC9B" fillOpacity="0.78" />
-          <circle cx="1318" cy="96" r="25" fill="#B5C9AB" fillOpacity="0.78" />
-          <circle cx="1374" cy="98" r="24" fill="#9AB28E" fillOpacity="0.74" />
-          <circle cx="1332" cy="78" r="4.5" fill="#F2AEBE" />
-          <circle cx="1358" cy="88" r="5" fill="#F6C3CF" />
-          <circle cx="1320" cy="102" r="4" fill="#E88AA3" />
-          {/* Realistic perched songbird on right garden branch */}
-          <g transform="translate(1302, 64) scale(-1, 1)">
-            <line x1="7" y1="10" x2="6.5" y2="14" stroke="#6E4E46" strokeWidth="1" strokeLinecap="round" />
-            <line x1="10" y1="10" x2="10.2" y2="14" stroke="#6E4E46" strokeWidth="1" strokeLinecap="round" />
-            <path d="M2 7 L-5 3.5 L-4 6.5 L2 8.8 Z" fill="#6F444E" />
-            <ellipse cx="7.8" cy="7.4" rx="6" ry="4.1" fill="#8D5A64" />
-            <path d="M5 9.2 C7.8 11.4, 12 10.6, 13.4 7.8 C11.5 9.2, 8 9.6, 5 9.2 Z" fill="#F2DAD3" />
-            <path d="M3.5 6.8 C6.5 4.8, 10 5.4, 10.8 7.6 C8.5 8.8, 5.2 8.4, 3.5 6.8 Z" fill="#6D434D" />
-            <circle cx="12.5" cy="4.4" r="3.1" fill="#8D5A64" />
-            <polygon points="15.2,3.8 18.6,4.6 15.2,5.6" fill="#DDA771" />
-            <circle cx="13.4" cy="4" r="0.65" fill="#23181B" />
+          <g
+            key={treeRustle?.side === 'right' ? `rt-${treeRustle.key}` : 'rt-idle'}
+            className={treeRustle?.side === 'right' ? 'animate-tree-sway' : undefined}
+            style={{ transformOrigin: '1324px 164px' }}
+          >
+            <rect x="1318" y="74" width="12" height="90" rx="5" fill="#9E7B6E" fillOpacity="0.72" />
+            <circle cx="1324" cy="54" r="36" fill="#A6BC9B" fillOpacity="0.8" />
+            <circle cx="1296" cy="66" r="25" fill="#B5C9AB" fillOpacity="0.8" />
+            <circle cx="1352" cy="66" r="24" fill="#9AB28E" fillOpacity="0.76" />
+            <circle cx="1310" cy="46" r="4.5" fill="#F2AEBE" />
+            <circle cx="1338" cy="56" r="5" fill="#F6C3CF" />
+            <circle cx="1298" cy="71" r="4" fill="#E88AA3" />
           </g>
 
           {/* Curved blooming garden shrubs across the mid meadow */}

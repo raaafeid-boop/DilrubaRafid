@@ -75,7 +75,7 @@ export const BloomingPath: React.FC<BloomingPathProps> = React.memo(({
     <div
       aria-hidden="true"
       style={{ opacity: fadeOutOpacity }}
-      className="pointer-events-none absolute inset-x-12 sm:inset-x-24 bottom-[29px] sm:bottom-[34px] md:bottom-[39px] z-[11] flex items-center justify-center"
+      className="pointer-events-none absolute inset-x-10 sm:inset-x-24 bottom-[43px] sm:bottom-[51px] md:bottom-[59px] z-[11] flex items-center justify-center"
     >
       {/* Left blooming flowers, rose petals & sparkles trailing Rafid */}
       {LEFT_BLOOMS.map((b, idx) => {

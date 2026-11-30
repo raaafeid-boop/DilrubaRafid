@@ -8,6 +8,7 @@ export interface PapercraftCharacterProps {
   isReuniting: boolean;
   speechBubble?: string | null;
   onTap?: () => void;
+  isReflection?: boolean;
 }
 
 const GROOM_SRC = `${import.meta.env.BASE_URL}assets/aistudio/Analysis_output_1_08831f0a.png`;
@@ -21,6 +22,7 @@ export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = React.mem
   isReuniting,
   speechBubble,
   onTap,
+  isReflection = false,
 }) => {
   const [imageError, setImageError] = useState(false);
 
@@ -79,32 +81,40 @@ export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = React.mem
   return (
     <div
       onPointerDown={(e) => {
-        if (!isReuniting && onTap) {
+        if (!isReflection && !isReuniting && onTap) {
           e.stopPropagation();
           onTap();
         }
       }}
-      className="relative flex cursor-pointer flex-col items-center select-none"
+      className={`relative flex flex-col items-center select-none ${
+        isReflection ? 'pointer-events-none' : 'cursor-pointer'
+      }`}
     >
       {/* Playful Mini Speech Bubble + Blush Heart on Direct Character Tap */}
-      {speechBubble && !isReuniting && (
+      {!isReflection && speechBubble && !isReuniting && (
         <div
           role="status"
-          className="pointer-events-none absolute -top-11 sm:-top-12 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-2xl border border-[#D8B48A]/70 bg-[#FFFDF9]/96 px-3 py-1.5 text-center shadow-[0_8px_20px_-6px_rgba(122,28,56,0.22)] backdrop-blur-xs transition-all duration-300"
+          className={`pointer-events-none absolute -top-10 sm:-top-12 z-20 whitespace-nowrap rounded-2xl border border-[#D8B48A]/70 bg-[#FFFDF9]/96 px-2.5 py-1 sm:px-3 sm:py-1.5 text-center shadow-[0_8px_20px_-6px_rgba(122,28,56,0.22)] backdrop-blur-xs transition-all duration-300 ${
+            isGroom
+              ? 'left-1 translate-x-0 sm:left-1/2 sm:-translate-x-1/2'
+              : 'right-1 translate-x-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2'
+          }`}
         >
-          <span className="inline-flex items-center gap-1 font-serif text-xs sm:text-sm font-semibold text-[#7A1C38]">
+          <span className="inline-flex items-center gap-1 font-serif text-[11px] sm:text-sm font-semibold text-[#7A1C38]">
             <span>{speechBubble}</span>
             <span aria-hidden="true" className="text-[#C93B5B]">♥</span>
           </span>
           <span
             aria-hidden="true"
-            className="absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rotate-45 border-b border-r border-[#D8B48A]/70 bg-[#FFFDF9]"
+            className={`absolute -bottom-1.5 h-2.5 w-2.5 rotate-45 border-b border-r border-[#D8B48A]/70 bg-[#FFFDF9] ${
+              isGroom ? 'left-6 sm:left-1/2 sm:-translate-x-1/2' : 'right-6 sm:right-auto sm:left-1/2 sm:-translate-x-1/2'
+            }`}
           />
         </div>
       )}
 
       {/* Lively Papercraft Footstep Dust Puffs & Petals when accelerating or sprinting */}
-      {runIntensity > 0.2 && !isDriftingBack && !isReuniting && (
+      {!isReflection && runIntensity > 0.2 && !isDriftingBack && !isReuniting && (
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute bottom-2 flex items-end gap-1 ${
@@ -143,8 +153,8 @@ export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = React.mem
         style={{
           aspectRatio: isGroom ? '363 / 497' : '383 / 430',
           height: isGroom
-            ? 'clamp(138px, 26vw, 270px)'
-            : 'clamp(124px, 23vw, 240px)',
+            ? 'clamp(124px, 26vw, 250px)'
+            : 'clamp(112px, 23vw, 224px)',
           transform: `translate3d(0, ${-(bounceLift + idleBreath)}px, 0) rotate(${leanDeg}deg) scale(${scaleX}, ${scaleY})`,
           transformOrigin: '50% 85%',
         }}
@@ -161,7 +171,11 @@ export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = React.mem
 
         {isGroom ? (
           /* ================= GROOM ARTICULATED LAYERS ================= */
-          <div className="relative h-full w-full drop-shadow-[0_12px_16px_rgba(92,38,48,0.16)]">
+          <div
+            className={`relative h-full w-full ${
+              isReflection ? '' : 'drop-shadow-[0_12px_16px_rgba(92,38,48,0.16)]'
+            }`}
+          >
             {/* Back Leg (Left) */}
             <img
               src={src}
@@ -253,7 +267,11 @@ export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = React.mem
           </div>
         ) : (
           /* ================= BRIDE ARTICULATED LAYERS ================= */
-          <div className="relative h-full w-full drop-shadow-[0_12px_16px_rgba(92,38,48,0.16)]">
+          <div
+            className={`relative h-full w-full ${
+              isReflection ? '' : 'drop-shadow-[0_12px_16px_rgba(92,38,48,0.16)]'
+            }`}
+          >
             {/* Dupatta Tail (flowing charcoal scarf behind) */}
             <img
               src={src}
@@ -377,14 +395,16 @@ export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = React.mem
       </div>
 
       {/* Dynamic Ground Contact Shadow */}
-      <div
-        aria-hidden="true"
-        className="-mt-1 h-3 w-20 sm:w-28 rounded-full bg-[#7A444E]/35 blur-[4px] will-change-transform"
-        style={{
-          transform: `scaleX(${shadowScale})`,
-          opacity: shadowOpacity,
-        }}
-      />
+      {!isReflection && (
+        <div
+          aria-hidden="true"
+          className="-mt-1 h-3 w-20 sm:w-28 rounded-full bg-[#7A444E]/35 blur-[4px] will-change-transform"
+          style={{
+            transform: `scaleX(${shadowScale})`,
+            opacity: shadowOpacity,
+          }}
+        />
+      )}
     </div>
   );
 });

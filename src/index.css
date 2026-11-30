@@ -332,6 +332,244 @@
   animation: heartRiseFloat 1.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes sunRaySweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.92);
+  }
+  18% {
+    opacity: 0.96;
+    transform: translateX(-50%) scale(1.03);
+  }
+  55% {
+    opacity: 0.72;
+    transform: translateX(-50%) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(1.1);
+  }
+}
+
+@keyframes cloudPuffBounce {
+  0% {
+    transform: scale(1) translateY(0);
+  }
+  28% {
+    transform: scale(1.13, 0.92) translateY(2px);
+  }
+  58% {
+    transform: scale(0.97, 1.07) translateY(-5px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes lilyPadRock {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  25% {
+    transform: rotate(-4.5deg) translateY(2px);
+  }
+  55% {
+    transform: rotate(3.5deg) translateY(-1.5px);
+  }
+  80% {
+    transform: rotate(-1.5deg) translateY(0.5px);
+  }
+}
+
+.animate-sun-ray-sweep {
+  animation: sunRaySweep 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-cloud-puff {
+  animation: cloudPuffBounce 0.75s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.animate-lily-rock {
+  animation: lilyPadRock 0.95s ease-in-out 1;
+}
+
+@keyframes waterReflectionSway {
+  0%, 100% {
+    transform: scaleY(-0.72) scaleX(1.01) skewX(-1.4deg);
+  }
+  50% {
+    transform: scaleY(-0.7) scaleX(0.985) skewX(1.6deg);
+  }
+}
+
+.animate-water-reflection {
+  animation: waterReflectionSway 3.8s ease-in-out infinite;
+}
+
+@keyframes starTwinkleSoft {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.86);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+}
+
+.animate-star-twinkle {
+  animation: starTwinkleSoft 3.8s ease-in-out infinite;
+}
+
+@keyframes cloudDriftRight {
+  0% {
+    transform: translate3d(-20vw, 0, 0);
+  }
+  100% {
+    transform: translate3d(114vw, 0, 0);
+  }
+}
+
+@keyframes cloudDriftLeft {
+  0% {
+    transform: translate3d(114vw, 0, 0);
+  }
+  100% {
+    transform: translate3d(-20vw, 0, 0);
+  }
+}
+
+@keyframes cloudBobVertical {
+  0%, 100% {
+    transform: translate3d(0, -7px, 0);
+  }
+  50% {
+    transform: translate3d(0, 7px, 0);
+  }
+}
+
+.animate-cloud-drift-right {
+  animation: cloudDriftRight 72s linear infinite;
+}
+
+.animate-cloud-drift-left {
+  animation: cloudDriftLeft 78s linear infinite;
+}
+
+.animate-cloud-bob {
+  animation: cloudBobVertical 8s ease-in-out infinite;
+}
+
+@keyframes reunionNoteBloom {
+  0% {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translate3d(-50%, 10px, 0) scale(0.86);
+  }
+  16% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(-50%, -1px, 0) scale(1.03);
+  }
+  28% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(-50%, 0px, 0) scale(1);
+  }
+  62% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(-50%, -3px, 0) scale(1.005);
+  }
+  84% {
+    opacity: 0.96;
+    filter: blur(0px);
+    transform: translate3d(-50%, -5px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translate3d(-50%, -8px, 0) scale(0.96);
+  }
+}
+
+@keyframes reunionNoteShimmer {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  55% {
+    transform: translateX(260%) skewX(-18deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.animate-reunion-note {
+  animation: reunionNoteBloom 2.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-reunion-note-shimmer {
+  animation: reunionNoteShimmer 2.4s ease-out 0.15s 1;
+}
+
+@keyframes mistDriftSlow {
+  0%, 100% {
+    transform: translate3d(-4%, 0, 0) scaleY(1);
+  }
+  50% {
+    transform: translate3d(5%, -2px, 0) scaleY(1.06);
+  }
+}
+
+@keyframes mistDriftReverse {
+  0%, 100% {
+    transform: translate3d(4.5%, 1px, 0) scaleY(1.03);
+  }
+  50% {
+    transform: translate3d(-4.5%, -2px, 0) scaleY(0.97);
+  }
+}
+
+.animate-mist-drift-slow {
+  animation: mistDriftSlow 24s ease-in-out infinite;
+}
+
+.animate-mist-drift-reverse {
+  animation: mistDriftReverse 30s ease-in-out infinite;
+}
+
+@keyframes treeCanopyRustle {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  20% {
+    transform: rotate(-2.8deg) scale(1.015, 0.99);
+  }
+  44% {
+    transform: rotate(2.3deg) scale(0.995, 1.01);
+  }
+  68% {
+    transform: rotate(-1.2deg) scale(1.005, 1);
+  }
+  86% {
+    transform: rotate(0.55deg) scale(1);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.animate-tree-sway {
+  animation: treeCanopyRustle 1.15s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
 .text-balance {
   text-wrap: balance;
 }
@@ -352,7 +590,20 @@
   .animate-candle-flicker,
   .animate-bell-swing,
   .animate-bell-ring,
-  .animate-heart-rise {
+  .animate-heart-rise,
+  .animate-sun-ray-sweep,
+  .animate-cloud-puff,
+  .animate-lily-rock,
+  .animate-water-reflection,
+  .animate-star-twinkle,
+  .animate-cloud-drift-right,
+  .animate-cloud-drift-left,
+  .animate-cloud-bob,
+  .animate-reunion-note,
+  .animate-reunion-note-shimmer,
+  .animate-mist-drift-slow,
+  .animate-mist-drift-reverse,
+  .animate-tree-sway {
     animation: none !important;
   }
 }

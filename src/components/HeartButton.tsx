@@ -66,32 +66,32 @@ export const HeartButton: React.FC<HeartButtonProps> = React.memo(({
       onKeyUp={handleKeyUp}
       aria-label="Bring us together — tap, click, or hold to bring the bride and groom together"
       style={{ touchAction: 'none' }}
-      className={`group relative inline-flex min-h-[26px] cursor-pointer items-center justify-center gap-1 overflow-hidden rounded-full border border-white/65 bg-white/30 px-2.5 py-0.5 sm:px-3 sm:py-0.5 font-sans text-[10px] sm:text-[11px] font-semibold tracking-wide text-[#6A1631] shadow-[0_4px_14px_-5px_rgba(45,68,78,0.28)] backdrop-blur-md transition-transform duration-150 select-none hover:bg-white/42 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8B1E3F] whitespace-nowrap shrink-0 ${
-        isHolding ? 'scale-95 bg-white/48' : 'hover:scale-[1.03] active:scale-95'
+      className={`group relative inline-flex min-h-[26px] cursor-pointer items-center justify-center gap-1 overflow-hidden rounded-full border border-white/40 bg-white/18 px-2.5 py-0.5 sm:px-3 sm:py-0.5 font-sans text-[10px] sm:text-[11px] font-semibold tracking-wide text-[#6A1631]/75 shadow-[0_3px_10px_-5px_rgba(45,68,78,0.16)] backdrop-blur-sm transition-all duration-200 select-none hover:bg-white/28 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8B1E3F] whitespace-nowrap shrink-0 ${
+        isHolding ? 'scale-95 bg-white/32' : 'hover:scale-[1.03] active:scale-95'
       }`}
     >
       {/* Subtle liquid-glass top specular rim */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-2 top-0 h-px bg-gradient-to-r from-transparent via-white/85 to-transparent"
+        className="pointer-events-none absolute inset-x-2 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent"
       />
       {/* Shimmer sweep on hover */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent group-hover:animate-[shimmerSweep_1.1s_ease-out]"
+        className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent group-hover:animate-[shimmerSweep_1.1s_ease-out]"
       />
 
       <Heart
-        className={`relative z-10 h-2.5 w-2.5 fill-[#B5284A] text-[#B5284A] transition-transform duration-200 ${
+        className={`relative z-10 h-2.5 w-2.5 fill-[#B5284A]/75 text-[#B5284A]/75 transition-transform duration-200 ${
           isHolding ? 'scale-125' : 'group-hover:scale-110'
         }`}
         aria-hidden="true"
       />
-      <span className="relative z-10 drop-shadow-[0_1px_1px_rgba(255,255,255,0.65)]">
+      <span className="relative z-10 drop-shadow-[0_1px_1px_rgba(255,255,255,0.45)]">
         Bring Us Together
       </span>
       <Heart
-        className={`relative z-10 h-2.5 w-2.5 fill-[#B5284A] text-[#B5284A] transition-transform duration-200 ${
+        className={`relative z-10 h-2.5 w-2.5 fill-[#B5284A]/75 text-[#B5284A]/75 transition-transform duration-200 ${
           isHolding ? 'scale-125' : 'group-hover:scale-110'
         }`}
         aria-hidden="true"

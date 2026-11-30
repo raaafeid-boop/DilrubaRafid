@@ -28,15 +28,22 @@ import {
 import { BlessingLanterns, type FloatingBlessing } from './components/BlessingLanterns';
 import { BloomingPath } from './components/BloomingPath';
 import { BotanicalCorners } from './components/BotanicalCorners';
+import { BridgeFloralArch } from './components/BridgeFloralArch';
 import { GardenBridgeBack, GardenBridgeFront } from './components/GardenBridge';
+import { DancePetalSwirl } from './components/DancePetalSwirl';
 import { GardenRiver } from './components/GardenRiver';
 import { HeartButton } from './components/HeartButton';
+import { NightStarfield } from './components/NightStarfield';
 import { PapercraftCharacter } from './components/PapercraftCharacter';
-import { Part1GardenBackdrop } from './components/Part1GardenBackdrop';
+import { Part1CornerVines } from './components/Part1CornerVines';
+import { PART1_CLOUDS, Part1GardenBackdrop } from './components/Part1GardenBackdrop';
 import { Part1InteractiveSky } from './components/Part1InteractiveSky';
 import { Part2RomanticItems } from './components/Part2RomanticItems';
+import { Part2SilkDrapery } from './components/Part2SilkDrapery';
 import { ReunionConfetti } from './components/ReunionConfetti';
+import { RiverMist } from './components/RiverMist';
 import { type GuestRecord, type SharedBlessing } from './components/ShowerOfBlessings';
+import { TreeBirds } from './components/TreeBirds';
 import { WeatherLayer } from './components/WeatherLayer';
 import { WeddingAnnouncement } from './components/WeddingAnnouncement';
 import { WeddingStringLights } from './components/WeddingStringLights';
@@ -61,7 +68,6 @@ import {
   playReunionChord,
   playRomanticSparkChime,
   playStepChime,
-  playWeddingBellChime,
   primeWebAudio,
   setWebAudioMuted,
   setWebAudioVolume,
@@ -158,9 +164,20 @@ export default function App() {
   const [groomSpeech, setGroomSpeech] = useState<string | null>(null);
   const [brideSpeech, setBrideSpeech] = useState<string | null>(null);
   const [reunionNote, setReunionNote] = useState<string | null>(null);
-  const [reunionSparks, setReunionSparks] = useState<Array<{ id: number; hx: number }>>([]);
+  const [reunionNoteKey, setReunionNoteKey] = useState(0);
+  const [heartCtaVisible, setHeartCtaVisible] = useState(true);
   const [huggingImgError, setHuggingImgError] = useState(false);
   const [runSessionId, setRunSessionId] = useState(0);
+  const [sunRayBurstKey, setSunRayBurstKey] = useState(0);
+  const [cloudPuff, setCloudPuff] = useState<{ id: number; key: number } | null>(null);
+  const [treeRustle, setTreeRustle] = useState<{ side: 'left' | 'right'; key: number } | null>(null);
+  const [petalBurstSignal, setPetalBurstSignal] = useState<{
+    x: number;
+    y: number;
+    key: number;
+    mode?: 'cloud' | 'tree';
+  } | null>(null);
+  const [lilySignal, setLilySignal] = useState<{ side: 'left' | 'right'; key: number } | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [sharedWishes, setSharedWishes] = useState<SharedBlessing[]>([]);
@@ -175,7 +192,6 @@ export default function App() {
   const groomSpeechIdxRef = useRef(0);
   const brideSpeechIdxRef = useRef(0);
   const reunionNoteIdxRef = useRef(0);
-  const reunionSparkIdRef = useRef(0);
   const groomSpeechTimerRef = useRef<number | null>(null);
   const brideSpeechTimerRef = useRef<number | null>(null);
   const reunionNoteTimerRef = useRef<number | null>(null);
@@ -186,17 +202,24 @@ export default function App() {
 
   // Measure stage & character widths for GPU-composited translate3d movement
   const stageRef = useRef<HTMLDivElement>(null);
+  const part1StageRef = useRef<HTMLDivElement>(null);
   const groomBoxRef = useRef<HTMLDivElement>(null);
   const brideBoxRef = useRef<HTMLDivElement>(null);
+  const groomReflBoxRef = useRef<HTMLDivElement>(null);
+  const brideReflBoxRef = useRef<HTMLDivElement>(null);
   const part1WarmthBgRef = useRef<HTMLDivElement>(null);
   const reunionBgRef = useRef<HTMLDivElement>(null);
   const ambientBloomRef = useRef<HTMLDivElement>(null);
   const part1BackdropWrapRef = useRef<HTMLDivElement>(null);
+  const part1VinesWrapRef = useRef<HTMLDivElement>(null);
   const part1RiverWrapRef = useRef<HTMLDivElement>(null);
   const part1SkyWrapRef = useRef<HTMLDivElement>(null);
+  const part1TreeBirdsWrapRef = useRef<HTMLDivElement>(null);
+  const draperyWrapRef = useRef<HTMLDivElement>(null);
   const stringLightsWrapRef = useRef<HTMLDivElement>(null);
   const headerWrapRef = useRef<HTMLElement>(null);
   const bridgeBackWrapRef = useRef<HTMLDivElement>(null);
+  const archWrapRef = useRef<HTMLDivElement>(null);
   const bloomingPathWrapRef = useRef<HTMLDivElement>(null);
   const bridgeFrontWrapRef = useRef<HTMLDivElement>(null);
   const heartAuraWrapRef = useRef<HTMLDivElement>(null);
@@ -217,7 +240,7 @@ export default function App() {
 
   useEffect(() => {
     const measure = () => {
-      const stageWidth = stageRef.current?.clientWidth ?? 896;
+      const stageWidth = part1StageRef.current?.clientWidth ?? stageRef.current?.clientWidth ?? 896;
       const groomWidth = groomBoxRef.current?.offsetWidth ?? 185;
       const brideWidth = brideBoxRef.current?.offsetWidth ?? 200;
       setLayoutMetrics((prev) => {
@@ -234,6 +257,7 @@ export default function App() {
 
     measure();
     const observer = new ResizeObserver(measure);
+    if (part1StageRef.current) observer.observe(part1StageRef.current);
     if (stageRef.current) observer.observe(stageRef.current);
     if (groomBoxRef.current) observer.observe(groomBoxRef.current);
     if (brideBoxRef.current) observer.observe(brideBoxRef.current);
@@ -243,7 +267,7 @@ export default function App() {
       observer.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, []);
+  }, [part1SkyMounted]);
 
   // Pre-decode the hugging illustration on mount so zero frame drops occur on cross-fade
   useEffect(() => {
@@ -333,6 +357,36 @@ export default function App() {
     scheduleRiverHintHide(3800);
     return () => clearRiverHintTimer();
   }, [scheduleRiverHintHide, clearRiverHintTimer]);
+
+  // Part 1 "Bring Us Together" periodic cue: visible for 1.5s, hidden for 10s, repeating
+  useEffect(() => {
+    if (isReuniting || showAnnouncementSlot) {
+      setHeartCtaVisible(false);
+      return;
+    }
+
+    let cancelled = false;
+    let timerId: number | null = null;
+
+    const scheduleShowCycle = () => {
+      if (cancelled) return;
+      setHeartCtaVisible(true);
+      timerId = window.setTimeout(() => {
+        if (cancelled) return;
+        setHeartCtaVisible(false);
+        timerId = window.setTimeout(() => {
+          scheduleShowCycle();
+        }, 10000);
+      }, 1500);
+    };
+
+    scheduleShowCycle();
+
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, [isReuniting, showAnnouncementSlot, runSessionId]);
 
   const scheduleControlsHide = useCallback(() => {
     clearControlsHideTimer();
@@ -1121,10 +1175,6 @@ export default function App() {
     playBlessingChime(soundEnabledRef.current);
   }, []);
 
-  const handleRingBell = useCallback(() => {
-    playWeddingBellChime(soundEnabledRef.current);
-  }, []);
-
   const handleSparkItem = useCallback((pitchOffset = 0) => {
     playRomanticSparkChime(soundEnabledRef.current, pitchOffset);
   }, []);
@@ -1134,18 +1184,9 @@ export default function App() {
     const msg = REUNION_COUPLE_NOTES[reunionNoteIdxRef.current % REUNION_COUPLE_NOTES.length];
     reunionNoteIdxRef.current += 1;
     setReunionNote(msg);
+    setReunionNoteKey((k) => k + 1);
     if (reunionNoteTimerRef.current) window.clearTimeout(reunionNoteTimerRef.current);
-    reunionNoteTimerRef.current = window.setTimeout(() => setReunionNote(null), 2600);
-
-    const batch = Array.from({ length: 6 }, () => ({
-      id: ++reunionSparkIdRef.current,
-      hx: (Math.random() - 0.5) * 44,
-    }));
-    setReunionSparks((prev) => [...prev.slice(-18), ...batch]);
-    window.setTimeout(() => {
-      const ids = new Set(batch.map((b) => b.id));
-      setReunionSparks((prev) => prev.filter((s) => !ids.has(s.id)));
-    }, 1950);
+    reunionNoteTimerRef.current = window.setTimeout(() => setReunionNote(null), 2900);
   }, []);
 
   // Apply continuous Part 1 -> Part 2 transition directly to GPU compositor DOM styles (0 React re-renders, 0 layout reflow)
@@ -1193,11 +1234,20 @@ export default function App() {
       if (part1BackdropWrapRef.current) {
         part1BackdropWrapRef.current.style.opacity = part1Fade.toFixed(4);
       }
+      if (part1VinesWrapRef.current) {
+        part1VinesWrapRef.current.style.opacity = part1Fade.toFixed(4);
+      }
       if (part1RiverWrapRef.current) {
         part1RiverWrapRef.current.style.opacity = part1Fade.toFixed(4);
       }
       if (part1SkyWrapRef.current) {
         part1SkyWrapRef.current.style.opacity = part1Fade.toFixed(4);
+      }
+      if (part1TreeBirdsWrapRef.current) {
+        part1TreeBirdsWrapRef.current.style.opacity = part1Fade.toFixed(4);
+      }
+      if (draperyWrapRef.current) {
+        draperyWrapRef.current.style.opacity = stringOpacity.toFixed(4);
       }
       if (stringLightsWrapRef.current) {
         stringLightsWrapRef.current.style.opacity = stringOpacity.toFixed(4);
@@ -1209,6 +1259,9 @@ export default function App() {
       const pathBridgeFade = (1 - smoothstep(0.0, 0.45, rb)).toFixed(4);
       if (bridgeBackWrapRef.current) {
         bridgeBackWrapRef.current.style.opacity = pathBridgeFade;
+      }
+      if (archWrapRef.current) {
+        archWrapRef.current.style.opacity = pathBridgeFade;
       }
       if (bloomingPathWrapRef.current) {
         bloomingPathWrapRef.current.style.opacity = pathBridgeFade;
@@ -1232,6 +1285,14 @@ export default function App() {
         brideBoxRef.current.style.opacity = coupleOpacity.toFixed(4);
         brideBoxRef.current.style.transform = `translate3d(${brideX.toFixed(2)}px, 0, 0) scale(${coupleScale.toFixed(4)})`;
         brideBoxRef.current.style.pointerEvents = coupleOpacity > 0.05 ? 'auto' : 'none';
+      }
+      if (groomReflBoxRef.current) {
+        groomReflBoxRef.current.style.opacity = coupleOpacity.toFixed(4);
+        groomReflBoxRef.current.style.transform = `translate3d(${groomX.toFixed(2)}px, 0, 0) scale(${coupleScale.toFixed(4)})`;
+      }
+      if (brideReflBoxRef.current) {
+        brideReflBoxRef.current.style.opacity = coupleOpacity.toFixed(4);
+        brideReflBoxRef.current.style.transform = `translate3d(${brideX.toFixed(2)}px, 0, 0) scale(${coupleScale.toFixed(4)})`;
       }
       if (crestWrapRef.current) {
         crestWrapRef.current.style.opacity = crestBlend.toFixed(4);
@@ -1585,10 +1646,14 @@ export default function App() {
 
     setLightsOff(false);
     setRainConfettiKey(0);
+    setSunRayBurstKey(0);
+    setCloudPuff(null);
+    setTreeRustle(null);
+    setPetalBurstSignal(null);
+    setLilySignal(null);
     setGroomSpeech(null);
     setBrideSpeech(null);
     setReunionNote(null);
-    setReunionSparks([]);
     setIsReuniting(false);
     setRiverHintVisible(true);
     scheduleRiverHintHide(3800);
@@ -1666,15 +1731,100 @@ export default function App() {
             aria-hidden="true"
             className="pointer-events-none fixed inset-0 z-[4] will-change-[opacity]"
           >
-            <Part1GardenBackdrop progress={progress} opacity={1} />
+            <Part1GardenBackdrop
+              progress={progress}
+              opacity={1}
+              sunRayBurstKey={sunRayBurstKey}
+              cloudPuff={cloudPuff}
+              treeRustle={treeRustle}
+            />
           </div>
           <div
             ref={part1RiverWrapRef}
             className="pointer-events-none fixed inset-x-0 bottom-0 z-[16] will-change-[opacity]"
           >
-            <GardenRiver opacity={1} />
+            <GardenRiver
+              opacity={1}
+              progress={progress}
+              lilySignal={lilySignal}
+              onBoatTap={() => {
+                primeAllAudio();
+                playRomanticSparkChime(soundEnabledRef.current, Math.floor(Math.random() * 5));
+              }}
+            />
+            <RiverMist progress={progress} />
 
-            {/* River Hover Hotzone + Disappearing Hint (shows at beginning and on hover) */}
+            {/* Realistic Gaussian-Blurred Faint Water Reflection of Running Couple on River Surface */}
+            <div
+              aria-hidden="true"
+              style={{
+                maskImage:
+                  'linear-gradient(to bottom, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.42) 40%, rgba(0,0,0,0.07) 75%, transparent 100%)',
+                WebkitMaskImage:
+                  'linear-gradient(to bottom, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.42) 40%, rgba(0,0,0,0.07) 75%, transparent 100%)',
+              }}
+              className="pointer-events-none absolute inset-x-0 top-[22px] bottom-0 z-[7] mx-auto w-full max-w-4xl overflow-hidden sm:top-[28px] md:top-[34px]"
+            >
+              <svg className="pointer-events-none absolute h-0 w-0" aria-hidden="true">
+                <defs>
+                  <filter id="waterReflectionGaussian" x="-35%" y="-35%" width="170%" height="170%">
+                    <feGaussianBlur stdDeviation="4.5 7.5" />
+                  </filter>
+                </defs>
+              </svg>
+
+              <div
+                ref={groomReflBoxRef}
+                className="absolute top-0 left-0 will-change-[opacity,transform]"
+                style={{
+                  opacity: isReuniting ? undefined : 1,
+                  transform: isReuniting ? undefined : `translate3d(${groomX}px, 0, 0)`,
+                }}
+              >
+                <div className="mt-2 -translate-y-full sm:mt-2.5 md:mt-3">
+                  <div
+                    style={{ filter: 'url(#waterReflectionGaussian)' }}
+                    className="animate-water-reflection origin-bottom opacity-[0.22] saturate-75 brightness-95"
+                  >
+                    <PapercraftCharacter
+                      role="groom"
+                      stridePhase={stridePhase}
+                      runIntensity={runIntensity}
+                      isDriftingBack={isDriftingBack}
+                      isReuniting={isReuniting}
+                      isReflection
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div
+                ref={brideReflBoxRef}
+                className="absolute top-0 right-0 will-change-[opacity,transform]"
+                style={{
+                  opacity: isReuniting ? undefined : 1,
+                  transform: isReuniting ? undefined : `translate3d(${brideX}px, 0, 0)`,
+                }}
+              >
+                <div className="mt-2 -translate-y-full sm:mt-2.5 md:mt-3">
+                  <div
+                    style={{ filter: 'url(#waterReflectionGaussian)' }}
+                    className="animate-water-reflection origin-bottom opacity-[0.22] saturate-75 brightness-95"
+                  >
+                    <PapercraftCharacter
+                      role="bride"
+                      stridePhase={stridePhase + 0.45}
+                      runIntensity={runIntensity}
+                      isDriftingBack={isDriftingBack}
+                      isReuniting={isReuniting}
+                      isReflection
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* River Hover Hotzone + Interactive Lily Pads + Disappearing Hint */}
             <div
               onPointerEnter={(e) => {
                 if (e.pointerType !== 'touch') {
@@ -1694,17 +1844,48 @@ export default function App() {
                 isRiverHoveredRef.current = false;
                 scheduleRiverHintHide(900);
               }}
-              onPointerDown={() => {
+              onPointerDown={(e) => {
+                if ((e.target as HTMLElement).closest('button')) return;
                 if (!isReuniting) {
                   handlePressStart();
                 }
               }}
               onPointerUp={handlePressEnd}
               onPointerCancel={handlePressEnd}
-              className="pointer-events-auto relative flex h-[144px] w-full cursor-pointer items-end justify-center pb-1.5 sm:h-[192px] sm:pb-2.5 md:h-[238px] md:pb-3"
+              className="pointer-events-auto relative flex h-[150px] w-full cursor-pointer items-end justify-center pb-1.5 sm:h-[190px] sm:pb-2.5 md:h-[224px] md:pb-3"
             >
+              {/* Left & Right Interactive River Lily Pad Hotspots (rock pad, spawn lotus ripples & attract koi) */}
+              {!isReuniting && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Tap the left river lily pad to send ripples and call the koi fish"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      primeAllAudio();
+                      setLilySignal({ side: 'left', key: Date.now() });
+                      playBlessingChime(soundEnabledRef.current);
+                    }}
+                    className="pointer-events-auto absolute left-[10.55%] top-[33.6%] z-[17] h-9 w-14 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-transparent transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F] sm:h-11 sm:w-20"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Tap the right river lily pad to send ripples and call the koi fish"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      primeAllAudio();
+                      setLilySignal({ side: 'right', key: Date.now() });
+                      playBlessingChime(soundEnabledRef.current);
+                    }}
+                    className="pointer-events-auto absolute left-[87.78%] top-[35.45%] z-[17] h-9 w-14 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-transparent transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F] sm:h-11 sm:w-20"
+                  />
+                </>
+              )}
+
               <p
-                className={`pointer-events-none max-w-md bg-[radial-gradient(closest-side,rgba(255,250,244,0.86)_0%,rgba(255,250,244,0.58)_58%,transparent_100%)] px-7 py-1.5 text-center font-serif text-[11px] sm:text-xs italic font-medium text-[#5A172D] transition-all duration-500 ease-out ${
+                className={`pointer-events-none max-w-md bg-[radial-gradient(closest-side,rgba(255,250,244,0.86)_0%,rgba(255,250,244,0.58)_58%,transparent_100%)] px-4 sm:px-7 py-1 text-center font-serif text-[10.5px] sm:text-xs italic font-medium text-[#5A172D] transition-all duration-500 ease-out ${
                   riverHintVisible && !isReuniting
                     ? 'translate-y-0 opacity-100'
                     : 'translate-y-2 opacity-0'
@@ -1723,12 +1904,139 @@ export default function App() {
               active={part1SkyMounted}
               opacity={1}
               onCritterChime={handleCritterChime}
+              petalBurstSignal={petalBurstSignal}
             />
           </div>
+
+          {/* Part 1 Upper Corner Botanical Vines & Willow Leaves */}
+          <div
+            ref={part1VinesWrapRef}
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-[17] will-change-[opacity]"
+          >
+            <Part1CornerVines />
+          </div>
+
+          {/* Interactive Tree-Perched Birds: fly away around sky when clicked, return later as a new batch */}
+          <div
+            ref={part1TreeBirdsWrapRef}
+            className="pointer-events-none fixed inset-0 z-[22] will-change-[opacity]"
+          >
+            <TreeBirds
+              key={`tb-${runSessionId}`}
+              active={part1SkyMounted}
+              isReuniting={isReuniting}
+              onBirdTap={(x, y) => {
+                primeAllAudio();
+                setPetalBurstSignal({ x, y, key: Date.now(), mode: 'cloud' });
+                playBlessingChime(soundEnabledRef.current);
+              }}
+            />
+          </div>
+
+          {/* Interactive Part 1 Sky & Tree Canopy Hotspots */}
+          {!isReuniting && (
+            <div className="pointer-events-none fixed inset-0 z-[21]">
+              {/* Left & Right Blossoming Tree Canopy Hotspots (sway canopy & shower sakura blossoms) */}
+              {(['left', 'right'] as const).map((side) => (
+                <button
+                  key={`tree-canopy-${side}`}
+                  type="button"
+                  aria-label={`Tap the ${side} blossoming tree to rustle its branches and shower sakura petals`}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    primeAllAudio();
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const now = Date.now();
+                    setTreeRustle({ side, key: now });
+                    setPetalBurstSignal({
+                      x: rect.left + rect.width / 2,
+                      y: rect.top + rect.height * 0.42,
+                      key: now,
+                      mode: 'tree',
+                    });
+                    playBlessingChime(soundEnabledRef.current);
+                  }}
+                  className={`pointer-events-auto absolute bottom-[34%] sm:bottom-[36%] ${
+                    side === 'left' ? 'left-[0.8%] sm:left-[1.4%]' : 'right-[0.8%] sm:right-[1.4%]'
+                  } h-20 w-24 cursor-pointer rounded-full bg-transparent transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F] sm:h-24 sm:w-28`}
+                />
+              ))}
+              {/* Matching Sun Orb Hotspot */}
+              <div
+                style={{
+                  transform: `translate3d(0px, ${lerp(26, -12, progress).toFixed(1)}px, 0) scale(${(0.86 + progress * 0.28).toFixed(3)})`,
+                }}
+                className="pointer-events-none absolute bottom-[34%] sm:bottom-[37%] left-1/2 h-72 w-72 sm:h-[400px] sm:w-[400px] -translate-x-1/2"
+              >
+                <button
+                  type="button"
+                  aria-label="Tap the golden sun to send warm rays across the bridge"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    primeAllAudio();
+                    setSunRayBurstKey((k) => k + 1);
+                    playRomanticSparkChime(soundEnabledRef.current, 2);
+                  }}
+                  className="pointer-events-auto absolute left-1/2 top-[26%] sm:top-[25%] h-20 w-20 sm:h-28 sm:w-28 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-transparent transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A3A]"
+                />
+              </div>
+
+              {/* Synchronized Free-Moving Cloud Hotspots */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-[46%] overflow-hidden">
+                {PART1_CLOUDS.map((cloud) => (
+                  <div
+                    key={cloud.id}
+                    style={{
+                      top: `${cloud.topPct}%`,
+                      left: 0,
+                      animationDuration: `${cloud.durationSec}s`,
+                      animationDelay: `${cloud.delaySec}s`,
+                    }}
+                    className={`${
+                      cloud.direction === 'left'
+                        ? 'animate-cloud-drift-left'
+                        : 'animate-cloud-drift-right'
+                    } pointer-events-none absolute ${cloud.widthClass}`}
+                  >
+                    <div
+                      className="animate-cloud-bob pointer-events-none"
+                      style={{
+                        animationDuration: `${cloud.bobSec}s`,
+                        animationDelay: `${(cloud.delaySec * 0.4).toFixed(1)}s`,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        aria-label="Tap drifting cloud to scatter rose petals"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          primeAllAudio();
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const now = Date.now();
+                          setCloudPuff({ id: cloud.id, key: now });
+                          setPetalBurstSignal({
+                            x: rect.left + rect.width / 2,
+                            y: rect.top + rect.height / 2,
+                            key: now,
+                          });
+                          playBlessingChime(soundEnabledRef.current);
+                        }}
+                        className="pointer-events-auto h-[56px] w-full cursor-pointer rounded-full bg-transparent transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A3A] sm:h-[88px]"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
 
-      {/* Autonomous Flowy Wind & Swirling Snowfall Layer (no manual toggle) */}
+      {/* Autonomous Flowy Wind & Flower Petals Layer (no manual toggle) */}
       <WeatherLayer
         progress={progress}
         isReuniting={isReuniting}
@@ -1742,6 +2050,9 @@ export default function App() {
           lightsOff ? 'opacity-100' : 'opacity-0'
         }`}
       />
+
+      {/* Lights-Off Twinkling Starfield, Constellations & Slow Shooting Stars */}
+      {showStringLights && <NightStarfield active={lightsOff} />}
 
       <BotanicalCorners />
       <ReunionConfetti
@@ -1759,16 +2070,24 @@ export default function App() {
         />
       )}
       {showStringLights && (
-        <div
-          ref={stringLightsWrapRef}
-          className="pointer-events-none fixed inset-x-0 top-0 z-[19] will-change-[opacity]"
-        >
-          <WeddingStringLights
-            opacity={1}
-            lightsOff={lightsOff}
-            onTouchFixture={handleSparkItem}
-          />
-        </div>
+        <>
+          <div
+            ref={draperyWrapRef}
+            className="pointer-events-none fixed inset-x-0 top-0 z-[18] will-change-[opacity]"
+          >
+            <Part2SilkDrapery lightsOff={lightsOff} />
+          </div>
+          <div
+            ref={stringLightsWrapRef}
+            className="pointer-events-none fixed inset-x-0 top-0 z-[19] will-change-[opacity]"
+          >
+            <WeddingStringLights
+              opacity={1}
+              lightsOff={lightsOff}
+              onTouchFixture={handleSparkItem}
+            />
+          </div>
+        </>
       )}
 
       {/* Top-Right Utility Controls Hotzone (auto-hides after 2s unattendance; reveals on top-right hover/focus/tap) */}
@@ -1807,10 +2126,10 @@ export default function App() {
             scheduleControlsHide();
           }
         }}
-        className="fixed right-0 top-0 z-40 flex min-h-[60px] min-w-[180px] items-start justify-end pt-3 pr-3 pb-6 pl-8 sm:pt-4 sm:pr-4 sm:pb-6 sm:pl-10"
+        className="fixed right-0 top-0 z-40 flex min-h-[52px] min-w-[148px] items-start justify-end pt-2 pr-2 pb-4 pl-4 sm:min-h-[60px] sm:min-w-[180px] sm:pt-4 sm:pr-4 sm:pb-6 sm:pl-10"
       >
         <div
-          className={`flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-end gap-2 transition-all duration-500 ease-out will-change-[opacity,transform] ${
+          className={`flex max-w-[calc(100vw-1rem)] flex-wrap items-center justify-end gap-1.5 sm:gap-2 transition-all duration-500 ease-out will-change-[opacity,transform] ${
             controlsVisible
               ? 'pointer-events-auto translate-y-0 opacity-100'
               : 'pointer-events-none -translate-y-1.5 opacity-0'
@@ -1825,7 +2144,7 @@ export default function App() {
                   playBlessingChime(soundEnabledRef.current);
                 }}
                 aria-label="Rain confetti over the couple"
-                className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3 sm:px-3.5 text-xs font-medium shadow-xs backdrop-blur-xs transition-transform transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F] ${
+                className={`inline-flex h-9 sm:h-10 cursor-pointer items-center gap-1 sm:gap-1.5 rounded-full border px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-medium shadow-xs backdrop-blur-xs transition-transform transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F] ${
                   lightsOff
                     ? 'border-[#F3D5A6]/65 bg-[#2A1424]/85 text-[#FFF2DE] hover:bg-[#3A1C32]'
                     : 'border-[#D8B48A]/50 bg-white/88 text-[#7A1C38] hover:bg-white'
@@ -1844,7 +2163,7 @@ export default function App() {
                 onClick={() => setLightsOff((v) => !v)}
                 aria-pressed={lightsOff}
                 aria-label={lightsOff ? 'Turn lights back on' : 'Turn lights off for spotlights'}
-                className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3 sm:px-3.5 text-xs font-medium shadow-xs backdrop-blur-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F] ${
+                className={`inline-flex h-9 sm:h-10 cursor-pointer items-center gap-1 sm:gap-1.5 rounded-full border px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-medium shadow-xs backdrop-blur-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F] ${
                   lightsOff
                     ? 'border-[#F3D5A6]/65 bg-[#2A1424]/85 text-[#FFF2DE] hover:bg-[#3A1C32]'
                     : 'border-[#D8B48A]/50 bg-white/88 text-[#7A1C38] hover:bg-white'
@@ -1868,7 +2187,7 @@ export default function App() {
                 onClick={() => setLanternsVisible((v) => !v)}
                 aria-pressed={!lanternsVisible}
                 aria-label={lanternsVisible ? 'Hide floating lanterns' : 'Show floating lanterns'}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#D8B48A]/50 bg-white/88 px-3 sm:px-3.5 text-xs font-medium text-[#7A1C38] shadow-xs backdrop-blur-xs transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F]"
+                className="inline-flex h-9 sm:h-10 cursor-pointer items-center gap-1 sm:gap-1.5 rounded-full border border-[#D8B48A]/50 bg-white/88 px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-medium text-[#7A1C38] shadow-xs backdrop-blur-xs transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F]"
               >
                 {lanternsVisible ? (
                   <>
@@ -1890,7 +2209,7 @@ export default function App() {
           {/* Audio Volume Slider + Mute Toggle */}
           <div
             ref={soundControlsRef}
-            className="flex h-10 items-center gap-2 rounded-full border border-[#D8B48A]/55 bg-white/90 pl-2.5 pr-1.5 shadow-xs backdrop-blur-xs"
+            className="flex h-9 sm:h-10 items-center gap-1.5 sm:gap-2 rounded-full border border-[#D8B48A]/55 bg-white/90 pl-2 pr-1 sm:pl-2.5 sm:pr-1.5 shadow-xs backdrop-blur-xs"
           >
             <input
               type="range"
@@ -1900,13 +2219,13 @@ export default function App() {
               value={soundEnabled ? masterVolume : 0}
               onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
               aria-label="Master volume"
-              className="h-1.5 w-16 sm:w-22 cursor-pointer accent-[#8B1E3F]"
+              className="h-1.5 w-14 sm:w-22 cursor-pointer accent-[#8B1E3F]"
             />
             <button
               type="button"
               onClick={handleToggleMute}
               aria-label={soundEnabled ? 'Mute all audio' : 'Unmute all audio'}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#7A1C38] transition-colors hover:bg-[#FAF0E6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F]"
+              className="flex h-7 w-7 sm:h-8 sm:w-8 cursor-pointer items-center justify-center rounded-full text-[#7A1C38] transition-colors hover:bg-[#FAF0E6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F]"
             >
               {soundEnabled && masterVolume > 0 ? (
                 <Volume2 className="h-4 w-4" aria-hidden="true" />
@@ -1919,7 +2238,7 @@ export default function App() {
       </div>
 
       {/* Main Centered Invitation Canvas (constant top spacing & stage box eliminates Part 1 -> Part 2 layout reflow) */}
-      <main className="pointer-events-none relative z-20 mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-start px-3 pt-[74px] pb-10 sm:px-6 sm:pt-20 md:pt-20">
+      <main className="pointer-events-none relative z-20 mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-start px-3 pt-14 pb-8 sm:px-6 sm:pt-20 md:pt-20">
         {/* Interactive Stage + Controls */}
         <section
           aria-label="Interactive couple reunion stage"
@@ -1936,36 +2255,38 @@ export default function App() {
             !isReuniting ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
           }`}
         >
-          {/* Unified Fixed-Height Stage: Part 1 header gracefully cross-fades directly into Spotlights, Names & Hugging Couple with ZERO layout jump */}
-          <div
-            ref={stageRef}
-            className="relative mx-auto h-[388px] w-full max-w-4xl sm:h-[468px] md:h-[524px]"
-          >
-            {/* Part 1 Header Title & Subtitle in open sky above characters (pure GPU opacity/transform fade-out, unmounts once faded) */}
-            {part1SkyMounted && (
-              <header
-                ref={headerWrapRef}
-                data-lantern-avoid="true"
-                className="pointer-events-auto absolute inset-x-0 top-1 sm:top-2 z-20 mx-auto flex w-full max-w-2xl flex-col items-center text-center will-change-[opacity,transform]"
-              >
-                <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-balance text-[#7A1C38] drop-shadow-[0_2px_10px_rgba(255,255,255,0.8)]">
-                  Our Journey to Forever
-                </h1>
+          {/* Part 1 Header Title & Subtitle in upper sky above bridge & couple (pure GPU opacity/transform fade-out, unmounts once faded) */}
+          {part1SkyMounted && (
+            <header
+              ref={headerWrapRef}
+              data-lantern-avoid="true"
+              className="pointer-events-auto fixed inset-x-0 top-12 sm:top-14 md:top-16 z-20 mx-auto flex w-full max-w-2xl flex-col items-center px-4 text-center will-change-[opacity,transform]"
+            >
+              <h1 className="font-serif text-[1.9rem] leading-[1.12] sm:text-5xl md:text-6xl font-semibold tracking-tight text-balance text-[#7A1C38] drop-shadow-[0_2px_10px_rgba(255,255,255,0.8)]">
+                Our Journey to Forever
+              </h1>
 
-                <div className="mx-auto mt-3 flex items-center justify-center gap-3" aria-hidden="true">
-                  <span className="h-px w-16 sm:w-28 bg-gradient-to-r from-transparent to-[#A6264B]/60" />
-                  <Heart className="h-3.5 w-3.5 fill-[#A6264B] text-[#A6264B]" />
-                  <span className="h-px w-16 sm:w-28 bg-gradient-to-l from-transparent to-[#A6264B]/60" />
-                </div>
+              <div className="mx-auto mt-2 sm:mt-3 flex items-center justify-center gap-2.5 sm:gap-3" aria-hidden="true">
+                <span className="h-px w-12 sm:w-28 bg-gradient-to-r from-transparent to-[#A6264B]/60" />
+                <Heart className="h-3.5 w-3.5 fill-[#A6264B] text-[#A6264B]" />
+                <span className="h-px w-12 sm:w-28 bg-gradient-to-l from-transparent to-[#A6264B]/60" />
+              </div>
 
-                <p className="mt-3 font-serif text-lg sm:text-xl md:text-2xl italic font-medium text-balance text-[#6B3B45]">
-                  Two hearts. Two journeys. One beautiful forever.
-                </p>
-              </header>
-            )}
+              <p className="mt-2 sm:mt-3 font-serif text-[15px] leading-snug sm:text-xl md:text-2xl italic font-medium text-balance text-[#6B3B45]">
+                Two hearts. Two journeys. One beautiful forever.
+              </p>
+            </header>
+          )}
 
-            {/* Layer 1 (z-[8], behind couple): Connected Garden Land & Roads + Bridge Planks & Far Rail */}
-            {part1SkyMounted && (
+          {/* Part 1 Lowered Stage Anchored Directly Over the River Waterline (bridge legs submerged underwater!) */}
+          {part1SkyMounted && (
+            <div
+              ref={part1StageRef}
+              className={`fixed inset-x-0 bottom-[102px] sm:bottom-[132px] md:bottom-[156px] z-20 mx-auto h-[230px] w-full max-w-4xl select-none sm:h-[290px] md:h-[330px] ${
+                !isReuniting ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
+              }`}
+            >
+              {/* Layer 1 (z-[8], behind couple): Connected Garden Land & Roads + Bridge Planks & Far Rail */}
               <div
                 ref={bridgeBackWrapRef}
                 aria-hidden="true"
@@ -1973,10 +2294,17 @@ export default function App() {
               >
                 <GardenBridgeBack />
               </div>
-            )}
 
-            {/* Layer 2 (z-[11], on plank walkway behind couple's feet): Blooming Path */}
-            {part1SkyMounted && (
+              {/* Layer 1.5 (z-[10], behind couple): Blooming Rose Archway rising above bridge midpoint */}
+              <div
+                ref={archWrapRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-[10] will-change-[opacity]"
+              >
+                <BridgeFloralArch progress={progress} />
+              </div>
+
+              {/* Layer 2 (z-[11], on plank walkway behind couple's feet): Blooming Path */}
               <div
                 ref={bloomingPathWrapRef}
                 aria-hidden="true"
@@ -1984,7 +2312,65 @@ export default function App() {
               >
                 <BloomingPath progress={progress} fadeOutOpacity={1} />
               </div>
-            )}
+
+              {/* GROOM (Left -> Center, behind bridge front rail, feet resting right on bridge walkway) */}
+              <div
+                ref={groomBoxRef}
+                className="absolute bottom-[36px] sm:bottom-[43px] md:bottom-[50px] left-0 flex items-end will-change-[opacity,transform]"
+                style={{
+                  opacity: isReuniting ? undefined : 1,
+                  transform: isReuniting ? undefined : `translate3d(${groomX}px, 0, 0)`,
+                  zIndex: 12,
+                }}
+              >
+                <PapercraftCharacter
+                  role="groom"
+                  stridePhase={stridePhase}
+                  runIntensity={runIntensity}
+                  isDriftingBack={isDriftingBack}
+                  isReuniting={isReuniting}
+                  speechBubble={groomSpeech}
+                  onTap={() => triggerCharacterReaction('groom')}
+                />
+              </div>
+
+              {/* BRIDE (Right -> Center, behind bridge front rail, feet resting right on bridge walkway) */}
+              <div
+                ref={brideBoxRef}
+                className="absolute bottom-[36px] sm:bottom-[43px] md:bottom-[50px] right-0 flex items-end will-change-[opacity,transform]"
+                style={{
+                  opacity: isReuniting ? undefined : 1,
+                  transform: isReuniting ? undefined : `translate3d(${brideX}px, 0, 0)`,
+                  zIndex: 13,
+                }}
+              >
+                <PapercraftCharacter
+                  role="bride"
+                  stridePhase={stridePhase + 0.45}
+                  runIntensity={runIntensity}
+                  isDriftingBack={isDriftingBack}
+                  isReuniting={isReuniting}
+                  speechBubble={brideSpeech}
+                  onTap={() => triggerCharacterReaction('bride')}
+                />
+              </div>
+
+              {/* Layer 3 (z-[14], in FRONT of couple): Front Railing, Curb, Submerged Pilings & Ripples */}
+              <div
+                ref={bridgeFrontWrapRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-[14] will-change-[opacity]"
+              >
+                <GardenBridgeFront />
+              </div>
+            </div>
+          )}
+
+          {/* Unified Part 2 Center Stage: Spotlights, Names, Heart Aura & Hugging Couple */}
+          <div
+            ref={stageRef}
+            className="relative mx-auto h-[372px] w-full max-w-4xl sm:h-[488px] md:h-[552px]"
+          >
 
             {/* Center Glowing Heart & Warm Aura (100% rAF lerped, fades off when Lights Off) */}
             <div
@@ -2008,58 +2394,7 @@ export default function App() {
               </div>
             </div>
 
-            {/* ================= GROOM (Left -> Center, behind bridge front rail, pure rAF lerp) ================= */}
-            <div
-              ref={groomBoxRef}
-              className="absolute bottom-[21px] sm:bottom-[25px] md:bottom-[29px] left-0 flex items-end will-change-[opacity,transform]"
-              style={{
-                opacity: isReuniting ? undefined : 1,
-                transform: isReuniting ? undefined : `translate3d(${groomX}px, 0, 0)`,
-                zIndex: 12,
-              }}
-            >
-              <PapercraftCharacter
-                role="groom"
-                stridePhase={stridePhase}
-                runIntensity={runIntensity}
-                isDriftingBack={isDriftingBack}
-                isReuniting={isReuniting}
-                speechBubble={groomSpeech}
-                onTap={() => triggerCharacterReaction('groom')}
-              />
-            </div>
-
-            {/* ================= BRIDE (Right -> Center, behind bridge front rail, pure rAF lerp) ================= */}
-            <div
-              ref={brideBoxRef}
-              className="absolute bottom-[21px] sm:bottom-[25px] md:bottom-[29px] right-0 flex items-end will-change-[opacity,transform]"
-              style={{
-                opacity: isReuniting ? undefined : 1,
-                transform: isReuniting ? undefined : `translate3d(${brideX}px, 0, 0)`,
-                zIndex: 13,
-              }}
-            >
-              <PapercraftCharacter
-                role="bride"
-                stridePhase={stridePhase + 0.45}
-                runIntensity={runIntensity}
-                isDriftingBack={isDriftingBack}
-                isReuniting={isReuniting}
-                speechBubble={brideSpeech}
-                onTap={() => triggerCharacterReaction('bride')}
-              />
-            </div>
-
-            {/* Layer 3 (z-[14], in FRONT of couple): Front Railing, Curb, Stone Piers, Arch Fascia & Shrubs */}
-            {part1SkyMounted && (
-              <div
-                ref={bridgeFrontWrapRef}
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-[14] will-change-[opacity]"
-              >
-                <GardenBridgeFront />
-              </div>
-            )}
+            {/* ================= GROOM / BRIDE / FRONT RAILING MOVED TO part1StageRef ABOVE ================= */}
 
             {/* ================= TOP "Rafid ♥ Dilruba" REVEAL CREST ABOVE HUGGING COUPLE ================= */}
             <div
@@ -2069,15 +2404,15 @@ export default function App() {
                 opacity: isReuniting ? undefined : 0,
                 transform: isReuniting ? undefined : 'translate3d(0, 12px, 0) scale(0.93)',
               }}
-              className="pointer-events-none absolute inset-x-0 top-2 sm:top-3 z-30 mx-auto flex w-full max-w-xl flex-col items-center justify-center px-4 text-center will-change-[opacity,transform]"
+              className="pointer-events-none absolute inset-x-0 top-7 sm:top-10 md:top-12 z-30 mx-auto flex w-full max-w-xl flex-col items-center justify-center px-3 sm:px-4 text-center will-change-[opacity,transform]"
             >
               {/* 1fr - auto - 1fr locks Heart dead-center; optical tracking balances Rafid (5) vs Dilruba (7) */}
               <div
                 data-lantern-avoid="true"
-                className="relative grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4"
+                className="relative grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4"
               >
                 <span
-                  className={`font-serif italic text-right text-[2.25rem] leading-[1.12] sm:text-[2.85rem] md:text-[3.3rem] font-semibold tracking-[0.13em] sm:tracking-[0.15em] mr-[-0.11em] transition-colors duration-700 ${
+                  className={`font-serif italic text-right text-[1.85rem] leading-[1.12] sm:text-[2.85rem] md:text-[3.3rem] font-semibold tracking-[0.1em] sm:tracking-[0.15em] mr-[-0.08em] sm:mr-[-0.11em] transition-colors duration-700 ${
                     lightsOff
                       ? 'text-[#FFF4E4] [text-shadow:0_2px_12px_rgba(12,4,14,0.95),0_0_18px_rgba(255,214,170,0.22)]'
                       : 'text-[#5E1128] [text-shadow:0_1px_1px_rgba(255,255,255,0.95),0_2px_10px_rgba(255,250,245,0.88)]'
@@ -2089,7 +2424,7 @@ export default function App() {
                 <span className="relative inline-flex items-center justify-center px-0.5 pt-0.5">
                   <Heart
                     aria-label="loves"
-                    className={`relative h-5 w-5 sm:h-6 sm:w-6 transition-colors duration-700 ${
+                    className={`relative h-4 w-4 sm:h-6 sm:w-6 transition-colors duration-700 ${
                       lightsOff
                         ? 'fill-[#F06D8A] text-[#F06D8A] drop-shadow-[0_2px_8px_rgba(12,4,14,0.9)]'
                         : 'fill-[#9E1F3F] text-[#9E1F3F] drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)]'
@@ -2098,7 +2433,7 @@ export default function App() {
                 </span>
 
                 <span
-                  className={`font-serif italic text-left text-[2.25rem] leading-[1.12] sm:text-[2.85rem] md:text-[3.3rem] font-semibold tracking-[0.02em] sm:tracking-[0.03em] transition-colors duration-700 ${
+                  className={`font-serif italic text-left text-[1.85rem] leading-[1.12] sm:text-[2.85rem] md:text-[3.3rem] font-semibold tracking-[0.02em] sm:tracking-[0.03em] transition-colors duration-700 ${
                     lightsOff
                       ? 'text-[#FFF4E4] [text-shadow:0_2px_12px_rgba(12,4,14,0.95),0_0_18px_rgba(255,214,170,0.22)]'
                       : 'text-[#5E1128] [text-shadow:0_1px_1px_rgba(255,255,255,0.95),0_2px_10px_rgba(255,250,245,0.88)]'
@@ -2111,7 +2446,7 @@ export default function App() {
               {/* Delicate centered champagne underline flourish */}
               <div
                 aria-hidden="true"
-                className="relative mt-1.5 flex w-48 sm:w-60 items-center justify-center gap-2"
+                className="relative mt-1 sm:mt-1.5 flex w-40 sm:w-60 items-center justify-center gap-2"
               >
                 <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#C99870]/90" />
                 <span className="h-1.5 w-1.5 rotate-45 bg-[#C99870]" />
@@ -2146,12 +2481,12 @@ export default function App() {
                       transform: 'translateX(-50%) rotate(calc(-1 * var(--spot-angle)))',
                       transformOrigin: '50% 91%',
                     }}
-                    className="pointer-events-none absolute bottom-4 sm:bottom-5 md:bottom-6 left-1/2 h-[390px] w-[300px] sm:h-[505px] sm:w-[400px] md:h-[575px] md:w-[460px] [--spot-angle:26deg] sm:[--spot-angle:32deg] md:[--spot-angle:34deg]"
+                    className="pointer-events-none absolute bottom-4 sm:bottom-5 md:bottom-6 left-1/2 h-[330px] w-[260px] sm:h-[490px] sm:w-[400px] md:h-[565px] md:w-[460px] [--spot-angle:24deg] sm:[--spot-angle:32deg] md:[--spot-angle:34deg]"
                   >
                     {/* Physical Theatrical Spotlight Housing ("Body") */}
                     <svg
                       viewBox="0 0 64 76"
-                      className="pointer-events-none absolute left-1/2 top-0 z-10 h-14 w-12 sm:h-16 sm:w-14 -translate-x-1/2 -translate-y-[84%] drop-shadow-[0_6px_14px_rgba(0,0,0,0.8)]"
+                      className="pointer-events-none absolute left-1/2 top-0 z-10 h-12 w-10 sm:h-16 sm:w-14 -translate-x-1/2 -translate-y-[84%] drop-shadow-[0_6px_14px_rgba(0,0,0,0.8)]"
                     >
                       <defs>
                         <linearGradient id="spotBodyLeft" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -2228,12 +2563,12 @@ export default function App() {
                       transform: 'translateX(-50%) rotate(var(--spot-angle))',
                       transformOrigin: '50% 91%',
                     }}
-                    className="pointer-events-none absolute bottom-4 sm:bottom-5 md:bottom-6 left-1/2 h-[390px] w-[300px] sm:h-[505px] sm:w-[400px] md:h-[575px] md:w-[460px] [--spot-angle:26deg] sm:[--spot-angle:32deg] md:[--spot-angle:34deg]"
+                    className="pointer-events-none absolute bottom-4 sm:bottom-5 md:bottom-6 left-1/2 h-[330px] w-[260px] sm:h-[490px] sm:w-[400px] md:h-[565px] md:w-[460px] [--spot-angle:24deg] sm:[--spot-angle:32deg] md:[--spot-angle:34deg]"
                   >
                     {/* Physical Theatrical Spotlight Housing ("Body") */}
                     <svg
                       viewBox="0 0 64 76"
-                      className="pointer-events-none absolute left-1/2 top-0 z-10 h-14 w-12 sm:h-16 sm:w-14 -translate-x-1/2 -translate-y-[84%] drop-shadow-[0_6px_14px_rgba(0,0,0,0.8)]"
+                      className="pointer-events-none absolute left-1/2 top-0 z-10 h-12 w-10 sm:h-16 sm:w-14 -translate-x-1/2 -translate-y-[84%] drop-shadow-[0_6px_14px_rgba(0,0,0,0.8)]"
                     >
                       <defs>
                         <linearGradient id="spotBodyRight" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -2330,7 +2665,7 @@ export default function App() {
                     opacity: isReuniting ? undefined : 0,
                     transform: isReuniting ? undefined : 'scale(0.82)',
                   }}
-                  className="pointer-events-none absolute left-1/2 top-[48%] z-0 h-[420px] w-[420px] sm:h-[560px] sm:w-[560px] md:h-[660px] md:w-[660px] -translate-x-1/2 -translate-y-1/2 will-change-[opacity,transform]"
+                  className="pointer-events-none absolute left-1/2 top-[48%] z-0 h-[340px] w-[340px] sm:h-[560px] sm:w-[560px] md:h-[660px] md:w-[660px] -translate-x-1/2 -translate-y-1/2 will-change-[opacity,transform]"
                 >
                   <div
                     className={`relative h-full w-full transition-opacity duration-700 ${
@@ -2352,9 +2687,9 @@ export default function App() {
                       }}
                     />
                     {/* Intense volumetric fog-light core directly behind couple's silhouettes */}
-                    <div className="absolute left-1/2 top-[45%] h-72 w-72 sm:h-96 sm:w-96 -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgba(255,253,248,0.92)_0%,rgba(255,248,235,0.48)_42%,rgba(255,245,230,0.12)_74%,transparent_100%)]" />
+                    <div className="absolute left-1/2 top-[45%] h-64 w-64 sm:h-96 sm:w-96 -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgba(255,253,248,0.92)_0%,rgba(255,248,235,0.48)_42%,rgba(255,245,230,0.12)_74%,transparent_100%)]" />
                     {/* Low-lying illuminated fog mist around their lower half */}
-                    <div className="absolute left-1/2 bottom-0 h-36 w-80 sm:h-48 sm:w-[440px] -translate-x-1/2 bg-[radial-gradient(closest-side,rgba(255,248,232,0.74)_0%,rgba(255,232,208,0.32)_48%,rgba(255,232,208,0.08)_78%,transparent_100%)]" />
+                    <div className="absolute left-1/2 bottom-0 h-32 w-72 sm:h-48 sm:w-[440px] -translate-x-1/2 bg-[radial-gradient(closest-side,rgba(255,248,232,0.74)_0%,rgba(255,232,208,0.32)_48%,rgba(255,232,208,0.08)_78%,transparent_100%)]" />
                   </div>
                 </div>
 
@@ -2362,27 +2697,33 @@ export default function App() {
                 <div className="animate-couple-dance relative z-10 will-change-transform">
                   {reunionNote && (
                     <div
+                      key={reunionNoteKey}
                       role="status"
-                      className={`pointer-events-none absolute -top-9 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border px-3.5 py-1 font-serif text-xs sm:text-sm italic shadow-md backdrop-blur-sm ${
+                      className={`animate-reunion-note pointer-events-none absolute bottom-[calc(100%+10px)] sm:bottom-[calc(100%+12px)] left-1/2 z-30 flex max-w-[88vw] items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border px-3.5 sm:px-4.5 py-1.5 font-serif text-xs sm:text-sm italic backdrop-blur-md ${
                         lightsOff
-                          ? 'border-[#F3D5A6]/50 bg-[#2A1424]/88 text-[#FFF4E4]'
-                          : 'border-[#D8B48A]/70 bg-white/92 text-[#7A1C38]'
+                          ? 'border-[#F3D5A6]/65 bg-gradient-to-r from-[#2D1426]/92 via-[#3C1B32]/92 to-[#2D1426]/92 text-[#FFF4E4] shadow-[0_10px_28px_-4px_rgba(243,213,166,0.45),0_0_18px_rgba(242,155,176,0.28)]'
+                          : 'border-[#D8A878]/85 bg-gradient-to-r from-[#FFF9F2]/94 via-white/96 to-[#FFF6EC]/94 text-[#7A1C38] shadow-[0_10px_28px_-6px_rgba(122,28,56,0.32),0_0_20px_rgba(232,188,122,0.38)]'
                       }`}
                     >
-                      {reunionNote}
+                      <span
+                        aria-hidden="true"
+                        className="animate-reunion-note-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"
+                      />
+                      <Sparkles
+                        aria-hidden="true"
+                        className={`relative z-10 h-3 w-3 shrink-0 ${
+                          lightsOff ? 'text-[#F3D5A6]' : 'text-[#C8894B]'
+                        }`}
+                      />
+                      <span className="relative z-10 truncate">{reunionNote}</span>
+                      <Sparkles
+                        aria-hidden="true"
+                        className={`relative z-10 h-3 w-3 shrink-0 ${
+                          lightsOff ? 'text-[#F3D5A6]' : 'text-[#C8894B]'
+                        }`}
+                      />
                     </div>
                   )}
-
-                  {reunionSparks.map((s) => (
-                    <span
-                      key={s.id}
-                      aria-hidden="true"
-                      style={{ '--hx': `${s.hx.toFixed(1)}px` } as React.CSSProperties}
-                      className="animate-heart-rise pointer-events-none absolute left-1/2 top-8 z-30 -translate-x-1/2"
-                    >
-                      <Heart className="h-4 w-4 fill-[#DF5677] text-[#DF5677] drop-shadow-[0_2px_6px_rgba(255,255,255,0.7)]" />
-                    </span>
-                  ))}
 
                   {!huggingImgError ? (
                     <button
@@ -2393,7 +2734,7 @@ export default function App() {
                         e.stopPropagation();
                         handleTapHuggingCouple();
                       }}
-                      aria-label="Tap Rafid and Dilruba to send a spark of love"
+                      aria-label="Tap Rafid and Dilruba to view a sweet note"
                       className={`relative block border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8B1E3F] ${
                         isReuniting ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
                       }`}
@@ -2404,7 +2745,7 @@ export default function App() {
                         referrerPolicy="no-referrer"
                         decoding="async"
                         onError={() => setHuggingImgError(true)}
-                        className={`h-[245px] sm:h-[325px] md:h-[375px] w-auto object-contain transition-[filter] duration-700 ${
+                        className={`h-[214px] sm:h-[304px] md:h-[352px] w-auto object-contain transition-[filter] duration-700 ${
                           lightsOff
                             ? 'brightness-[1.06] contrast-[1.04] drop-shadow-[0_14px_22px_rgba(0,0,0,0.84)]'
                             : 'drop-shadow-[0_12px_20px_rgba(122,28,56,0.2)]'
@@ -2413,7 +2754,7 @@ export default function App() {
                       />
                     </button>
                   ) : (
-                    <div className="flex h-[220px] w-[185px] flex-col items-center justify-center rounded-3xl border border-[#D8B48A]/60 bg-[#FFFDF9] p-6 text-center shadow-lg">
+                    <div className="flex h-[214px] w-[180px] flex-col items-center justify-center rounded-3xl border border-[#D8B48A]/60 bg-[#FFFDF9] p-6 text-center shadow-lg">
                       <Heart className="h-12 w-12 fill-[#A6264B] text-[#A6264B]" />
                       <p className="mt-3 font-serif text-2xl font-semibold text-[#7A1C38]">
                         Together Forever
@@ -2421,16 +2762,14 @@ export default function App() {
                     </div>
                   )}
                 </div>
+
+                {/* Subtle slow-dance rose petal ring swirling occasionally around the couple's feet */}
+                <DancePetalSwirl active={showAnnouncementSlot} lightsOff={lightsOff} />
               </div>
             </div>
 
-            {/* Interactive Part 2 Romantic Stage Items (Wedding Bells, Candlelit Lanterns, Love Note, Rose Bouquet & Stardust) */}
-            <Part2RomanticItems
-              active={showAnnouncementSlot}
-              lightsOff={lightsOff}
-              onRingBell={handleRingBell}
-              onSparkItem={handleSparkItem}
-            />
+            {/* Clean Part 2 Ambient Stardust & Petal Trail */}
+            <Part2RomanticItems active={showAnnouncementSlot} />
           </div>
 
           {/* Part 1 Compact Transparent CTA positioned at the river semi-bottom */}
@@ -2448,14 +2787,22 @@ export default function App() {
                 isRiverHoveredRef.current = false;
                 scheduleRiverHintHide(900);
               }}
-              className="pointer-events-auto fixed inset-x-0 bottom-7 sm:bottom-10 md:bottom-11 z-30 mx-auto flex w-fit justify-center will-change-[opacity,transform]"
+              className="pointer-events-none fixed inset-x-0 bottom-9 sm:bottom-11 md:bottom-12 z-30 mx-auto flex w-fit justify-center will-change-[opacity,transform]"
             >
-              <HeartButton
-                isHolding={isHolding}
-                onPressStart={handlePressStart}
-                onPressEnd={handlePressEnd}
-                onKeyTap={applyTapImpulse}
-              />
+              <div
+                className={`transition-all duration-500 ease-out ${
+                  heartCtaVisible
+                    ? 'pointer-events-auto opacity-60 hover:opacity-80 scale-100'
+                    : 'pointer-events-none opacity-0 scale-95'
+                }`}
+              >
+                <HeartButton
+                  isHolding={isHolding}
+                  onPressStart={handlePressStart}
+                  onPressEnd={handlePressEnd}
+                  onKeyTap={applyTapImpulse}
+                />
+              </div>
             </div>
           )}
 

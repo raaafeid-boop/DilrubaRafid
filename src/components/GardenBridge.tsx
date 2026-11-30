@@ -13,7 +13,7 @@ export const GardenBridgeBack: React.FC = React.memo(() => {
       className="pointer-events-none absolute inset-x-0 bottom-0 z-[8] select-none"
     >
       {/* Left Garden Land & Winding Footpath Wing (exact 1:1 edge alignment at x=0) */}
-      <div className="pointer-events-none absolute right-[99.85%] bottom-[-59.7px] h-[135.7px] w-[58vw] sm:bottom-[-70.7px] sm:h-[160.7px] md:bottom-[-81.7px] md:h-[185.7px]">
+      <div className="pointer-events-none absolute right-[99.85%] bottom-[-51.75px] h-[143.75px] w-[58vw] sm:bottom-[-60.75px] sm:h-[168.75px] md:bottom-[-69.75px] md:h-[193.75px]">
         <svg
           viewBox="0 0 600 200"
           preserveAspectRatio="none"
@@ -94,7 +94,7 @@ export const GardenBridgeBack: React.FC = React.memo(() => {
       </div>
 
       {/* Right Garden Land & Winding Footpath Wing (exact 1:1 edge alignment at x=1000) */}
-      <div className="pointer-events-none absolute left-[99.85%] bottom-[-59.7px] h-[135.7px] w-[58vw] sm:bottom-[-70.7px] sm:h-[160.7px] md:bottom-[-81.7px] md:h-[185.7px]">
+      <div className="pointer-events-none absolute left-[99.85%] bottom-[-51.75px] h-[143.75px] w-[58vw] sm:bottom-[-60.75px] sm:h-[168.75px] md:bottom-[-69.75px] md:h-[193.75px]">
         <svg
           viewBox="0 0 600 200"
           preserveAspectRatio="none"
@@ -176,9 +176,9 @@ export const GardenBridgeBack: React.FC = React.memo(() => {
 
       {/* Main Bridge Back Layer: Smooth Earth-to-Bridge Road Transition, Far Rail & Plank Walkway */}
       <svg
-        viewBox="0 0 1000 112"
+        viewBox="0 0 1000 128"
         preserveAspectRatio="none"
-        className="relative block h-[76px] w-full sm:h-[90px] md:h-[104px]"
+        className="relative block h-[92px] w-full sm:h-[108px] md:h-[124px]"
         fill="none"
       >
         <defs>
@@ -358,9 +358,9 @@ export const GardenBridgeFront: React.FC = React.memo(() => {
       className="pointer-events-none absolute inset-x-0 bottom-0 z-[14] select-none"
     >
       <svg
-        viewBox="0 0 1000 112"
+        viewBox="0 0 1000 128"
         preserveAspectRatio="none"
-        className="block h-[76px] w-full sm:h-[90px] md:h-[104px]"
+        className="block h-[92px] w-full sm:h-[108px] md:h-[124px]"
         fill="none"
       >
         <defs>
@@ -383,6 +383,11 @@ export const GardenBridgeFront: React.FC = React.memo(() => {
             <stop offset="60%" stopColor="#BEB0A6" />
             <stop offset="100%" stopColor="#96877E" />
           </linearGradient>
+          <linearGradient id="submergedPilingGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#4F7980" stopOpacity="0.72" />
+            <stop offset="55%" stopColor="#4C828E" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#4A8694" stopOpacity="0.1" />
+          </linearGradient>
           <radialGradient id="frontLanternGlow" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#FFF9DB" stopOpacity="0.95" />
             <stop offset="52%" stopColor="#F8C775" stopOpacity="0.5" />
@@ -390,20 +395,38 @@ export const GardenBridgeFront: React.FC = React.memo(() => {
           </radialGradient>
         </defs>
 
-        {/* Left & Right Wooden Support Pilings cleanly under arch span */}
-        <rect x="214" y="70" width="14" height="42" rx="3" fill="#6D4126" />
-        <rect x="378" y="65" width="14" height="47" rx="3" fill="#6D4126" />
-        <rect x="608" y="65" width="14" height="47" rx="3" fill="#6D4126" />
-        <rect x="772" y="70" width="14" height="42" rx="3" fill="#6D4126" />
+        {/* Left & Right Wooden Support Pilings above waterline (y <= 94) */}
+        <rect x="214" y="70" width="14" height="24.5" rx="2" fill="#6D4126" />
+        <rect x="378" y="65" width="14" height="29.5" rx="2" fill="#6D4126" />
+        <rect x="608" y="65" width="14" height="29.5" rx="2" fill="#6D4126" />
+        <rect x="772" y="70" width="14" height="24.5" rx="2" fill="#6D4126" />
 
-        <rect x="216.5" y="72" width="3" height="38" rx="1.5" fill="#9E6B47" fillOpacity="0.58" />
-        <rect x="380.5" y="67" width="3" height="43" rx="1.5" fill="#9E6B47" fillOpacity="0.58" />
-        <rect x="610.5" y="67" width="3" height="43" rx="1.5" fill="#9E6B47" fillOpacity="0.58" />
-        <rect x="774.5" y="72" width="3" height="38" rx="1.5" fill="#9E6B47" fillOpacity="0.58" />
+        <rect x="216.5" y="72" width="3" height="22" rx="1.5" fill="#9E6B47" fillOpacity="0.58" />
+        <rect x="380.5" y="67" width="3" height="27" rx="1.5" fill="#9E6B47" fillOpacity="0.58" />
+        <rect x="610.5" y="67" width="3" height="27" rx="1.5" fill="#9E6B47" fillOpacity="0.58" />
+        <rect x="774.5" y="72" width="3" height="22" rx="1.5" fill="#9E6B47" fillOpacity="0.58" />
 
-        {/* Horizontal timber cross-braces */}
-        <path d="M226 95 L381 82" stroke="#7E4F31" strokeWidth="3.8" strokeLinecap="round" opacity="0.88" />
-        <path d="M619 82 L774 95" stroke="#7E4F31" strokeWidth="3.8" strokeLinecap="round" opacity="0.88" />
+        {/* Submerged Piling Legs extending under river water (y = 94..128) */}
+        <rect x="214" y="94" width="14" height="33" rx="2" fill="url(#submergedPilingGrad)" />
+        <rect x="378" y="94" width="14" height="34" rx="2" fill="url(#submergedPilingGrad)" />
+        <rect x="608" y="94" width="14" height="34" rx="2" fill="url(#submergedPilingGrad)" />
+        <rect x="772" y="94" width="14" height="33" rx="2" fill="url(#submergedPilingGrad)" />
+
+        {/* Horizontal timber cross-braces above water */}
+        <path d="M226 91 L381 80" stroke="#7E4F31" strokeWidth="3.6" strokeLinecap="round" opacity="0.88" />
+        <path d="M619 80 L774 91" stroke="#7E4F31" strokeWidth="3.6" strokeLinecap="round" opacity="0.88" />
+
+        {/* Waterline foam rings & gentle river ripples lapping around each submerged leg (y=94) */}
+        <g stroke="rgba(255, 253, 248, 0.78)" strokeLinecap="round" fill="none">
+          <ellipse cx="221" cy="94" rx="13" ry="2.6" strokeWidth="1.4" />
+          <ellipse cx="221" cy="94.5" rx="19" ry="3.6" strokeWidth="0.9" strokeOpacity="0.48" />
+          <ellipse cx="385" cy="94" rx="13" ry="2.6" strokeWidth="1.4" />
+          <ellipse cx="385" cy="94.5" rx="19" ry="3.6" strokeWidth="0.9" strokeOpacity="0.48" />
+          <ellipse cx="615" cy="94" rx="13" ry="2.6" strokeWidth="1.4" />
+          <ellipse cx="615" cy="94.5" rx="19" ry="3.6" strokeWidth="0.9" strokeOpacity="0.48" />
+          <ellipse cx="779" cy="94" rx="13" ry="2.6" strokeWidth="1.4" />
+          <ellipse cx="779" cy="94.5" rx="19" ry="3.6" strokeWidth="0.9" strokeOpacity="0.48" />
+        </g>
 
         {/* Graceful Continuous Arched Under-Bridge Timber Fascia Beam */}
         <path
