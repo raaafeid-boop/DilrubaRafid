@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { getOptimalCanvasDpr, isConstrainedViewportOrDevice } from '../utils/performance';
 
 interface WeatherLayerProps {
   progress: number;
@@ -126,15 +127,17 @@ export const WeatherLayer: React.FC<WeatherLayerProps> = React.memo(({
     const resize = () => {
       width = Math.max(320, window.innerWidth);
       height = Math.max(320, window.innerHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getOptimalCanvasDpr(width);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
 
+    const constrained = isConstrainedViewportOrDevice(width);
+
     // Gentle pool of tumbling flower petals driven by calm breeze + occasional short wind gusts
-    const MAX_PETALS = 56;
+    const MAX_PETALS = constrained ? 38 : 54;
     const petals: Petal[] = Array.from({ length: MAX_PETALS }, (_, idx) => {
       const depth = 0.25 + ((idx * 37) % 75) / 100;
       return {
@@ -157,7 +160,8 @@ export const WeatherLayer: React.FC<WeatherLayerProps> = React.memo(({
     });
 
     // Delicate wind-stream ribbons (subtle during calm, brisk during brief gusts)
-    const wisps: WindWisp[] = Array.from({ length: 10 }, (_, idx) => ({
+    const MAX_WISPS = constrained ? 6 : 10;
+    const wisps: WindWisp[] = Array.from({ length: MAX_WISPS }, (_, idx) => ({
       x: Math.random() * width,
       yFrac: 0.1 + ((idx * 0.081) % 0.8),
       len: 95 + (idx % 4) * 52,
@@ -177,6 +181,14 @@ export const WeatherLayer: React.FC<WeatherLayerProps> = React.memo(({
     let lastTime = performance.now();
 
     const drawFrame = (now: number) => {
+      if (document.hidden) {
+        lastTime = now;
+        if (!reducedMotion) {
+          rafId = requestAnimationFrame(drawFrame);
+        }
+        return;
+      }
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const t = now * 0.001;
@@ -314,12 +326,20 @@ export const WeatherLayer: React.FC<WeatherLayerProps> = React.memo(({
       }
     };
 
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        lastTime = performance.now();
+      }
+    };
+
     rafId = requestAnimationFrame(drawFrame);
     window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 

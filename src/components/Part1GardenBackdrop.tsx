@@ -25,14 +25,14 @@ export interface CloudFlightConfig {
 }
 
 export const PART1_CLOUDS: CloudFlightConfig[] = [
-  { id: 0, topPct: 7, widthClass: 'w-[98px] sm:w-[158px]', direction: 'right', durationSec: 68, delaySec: -10, bobSec: 7.4, variant: 0, opacity: 0.86 },
-  { id: 1, topPct: 16, widthClass: 'w-[90px] sm:w-[144px]', direction: 'left', durationSec: 78, delaySec: -26, bobSec: 8.6, variant: 1, opacity: 0.82 },
-  { id: 2, topPct: 26, widthClass: 'w-[108px] sm:w-[174px]', direction: 'right', durationSec: 86, delaySec: -44, bobSec: 9.2, variant: 2, opacity: 0.84 },
-  { id: 3, topPct: 11, widthClass: 'w-[78px] sm:w-[124px]', direction: 'right', durationSec: 62, delaySec: -38, bobSec: 6.8, variant: 1, opacity: 0.76 },
-  { id: 4, topPct: 36, widthClass: 'w-[94px] sm:w-[150px]', direction: 'left', durationSec: 72, delaySec: -18, bobSec: 8.1, variant: 0, opacity: 0.78 },
-  { id: 5, topPct: 48, widthClass: 'w-[86px] sm:w-[138px]', direction: 'right', durationSec: 92, delaySec: -56, bobSec: 9.5, variant: 2, opacity: 0.72 },
-  { id: 6, topPct: 58, widthClass: 'w-[102px] sm:w-[160px]', direction: 'left', durationSec: 82, delaySec: -6, bobSec: 7.7, variant: 0, opacity: 0.76 },
-  { id: 7, topPct: 68, widthClass: 'w-[82px] sm:w-[128px]', direction: 'right', durationSec: 66, delaySec: -30, bobSec: 7.1, variant: 1, opacity: 0.7 },
+  { id: 0, topPct: 7, widthClass: 'w-[98px] sm:w-[158px] 2xl:w-[215px]', direction: 'right', durationSec: 68, delaySec: -10, bobSec: 7.4, variant: 0, opacity: 0.86 },
+  { id: 1, topPct: 16, widthClass: 'w-[90px] sm:w-[144px] 2xl:w-[196px]', direction: 'left', durationSec: 78, delaySec: -26, bobSec: 8.6, variant: 1, opacity: 0.82 },
+  { id: 2, topPct: 26, widthClass: 'w-[108px] sm:w-[174px] 2xl:w-[235px]', direction: 'right', durationSec: 86, delaySec: -44, bobSec: 9.2, variant: 2, opacity: 0.84 },
+  { id: 3, topPct: 11, widthClass: 'w-[78px] sm:w-[124px] 2xl:w-[172px]', direction: 'right', durationSec: 62, delaySec: -38, bobSec: 6.8, variant: 1, opacity: 0.76 },
+  { id: 4, topPct: 36, widthClass: 'w-[94px] sm:w-[150px] 2xl:w-[205px]', direction: 'left', durationSec: 72, delaySec: -18, bobSec: 8.1, variant: 0, opacity: 0.78 },
+  { id: 5, topPct: 48, widthClass: 'w-[86px] sm:w-[138px] 2xl:w-[188px]', direction: 'right', durationSec: 92, delaySec: -56, bobSec: 9.5, variant: 2, opacity: 0.72 },
+  { id: 6, topPct: 58, widthClass: 'w-[102px] sm:w-[160px] 2xl:w-[218px]', direction: 'left', durationSec: 82, delaySec: -6, bobSec: 7.7, variant: 0, opacity: 0.76 },
+  { id: 7, topPct: 68, widthClass: 'w-[82px] sm:w-[128px] 2xl:w-[176px]', direction: 'right', durationSec: 66, delaySec: -30, bobSec: 7.1, variant: 1, opacity: 0.7 },
 ];
 
 function lerpNum(a: number, b: number, t: number): number {
@@ -144,11 +144,64 @@ export const Part1GardenBackdrop: React.FC<Part1GardenBackdropProps> = React.mem
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) return;
 
+    let rafId = 0;
+
+    const applyParallax = (px: number, py: number, p: number) => {
+      if (sunGlowRef.current) {
+        sunGlowRef.current.style.transform = `translate3d(${(-px * 8).toFixed(1)}px, ${(lerpNum(26, -12, p) - py * 5).toFixed(1)}px, 0) scale(${(0.86 + p * 0.28).toFixed(3)})`;
+      }
+      if (cloudsRef.current) {
+        cloudsRef.current.style.transform = `translate3d(${(px * 12).toFixed(1)}px, ${(py * 6).toFixed(1)}px, 0)`;
+      }
+      if (birdsRef.current) {
+        birdsRef.current.style.transform = `translate3d(${(px * 9).toFixed(1)}px, ${(py * 4).toFixed(1)}px, 0)`;
+      }
+      if (farHillRef.current) {
+        farHillRef.current.style.transform = `translate3d(${(px * 6).toFixed(1)}px, ${(py * 3).toFixed(1)}px, 0)`;
+      }
+      if (mandapRef.current) {
+        mandapRef.current.style.transform = `translate3d(calc(-50% + ${(px * 10).toFixed(1)}px), ${(py * 4).toFixed(1)}px, 0)`;
+      }
+      if (midMeadowRef.current) {
+        midMeadowRef.current.style.transform = `translate3d(${(px * 13).toFixed(1)}px, ${(py * 5).toFixed(1)}px, 0)`;
+      }
+      if (nearSlopeRef.current) {
+        nearSlopeRef.current.style.transform = `translate3d(${(px * 20).toFixed(1)}px, ${(py * 7).toFixed(1)}px, 0)`;
+      }
+    };
+
+    const tick = () => {
+      rafId = 0;
+      if (document.hidden || opacityRef.current <= 0.01) return;
+
+      const dx = targetRef.current.x - currentRef.current.x;
+      const dy = targetRef.current.y - currentRef.current.y;
+      currentRef.current.x += dx * 0.09;
+      currentRef.current.y += dy * 0.09;
+
+      applyParallax(currentRef.current.x, currentRef.current.y, progressRef.current);
+
+      if (Math.abs(dx) > 0.0008 || Math.abs(dy) > 0.0008) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        currentRef.current.x = targetRef.current.x;
+        currentRef.current.y = targetRef.current.y;
+        applyParallax(currentRef.current.x, currentRef.current.y, progressRef.current);
+      }
+    };
+
+    const ensureRunning = () => {
+      if (!rafId && !document.hidden && opacityRef.current > 0.01) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
     const onPointerMove = (e: PointerEvent) => {
       if (opacityRef.current <= 0.02) return;
       const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
       targetRef.current = { x: clamp(nx, -1, 1), y: clamp(ny, -1, 1) };
+      ensureRunning();
     };
 
     const onDeviceOrientation = (e: DeviceOrientationEvent) => {
@@ -157,50 +210,23 @@ export const Part1GardenBackdrop: React.FC<Part1GardenBackdropProps> = React.mem
       const nx = clamp(e.gamma / 28, -1, 1);
       const ny = clamp((e.beta - 35) / 28, -1, 1);
       targetRef.current = { x: nx, y: ny };
+      ensureRunning();
     };
 
-    let rafId = 0;
-    const tick = () => {
-      if (opacityRef.current > 0.01) {
-        currentRef.current.x += (targetRef.current.x - currentRef.current.x) * 0.08;
-        currentRef.current.y += (targetRef.current.y - currentRef.current.y) * 0.08;
-        const px = currentRef.current.x;
-        const py = currentRef.current.y;
-        const p = progressRef.current;
-
-        if (sunGlowRef.current) {
-          sunGlowRef.current.style.transform = `translate3d(${(-px * 8).toFixed(1)}px, ${(lerpNum(26, -12, p) - py * 5).toFixed(1)}px, 0) scale(${(0.86 + p * 0.28).toFixed(3)})`;
-        }
-        if (cloudsRef.current) {
-          cloudsRef.current.style.transform = `translate3d(${(px * 12).toFixed(1)}px, ${(py * 6).toFixed(1)}px, 0)`;
-        }
-        if (birdsRef.current) {
-          birdsRef.current.style.transform = `translate3d(${(px * 9).toFixed(1)}px, ${(py * 4).toFixed(1)}px, 0)`;
-        }
-        if (farHillRef.current) {
-          farHillRef.current.style.transform = `translate3d(${(px * 6).toFixed(1)}px, ${(py * 3).toFixed(1)}px, 0)`;
-        }
-        if (mandapRef.current) {
-          mandapRef.current.style.transform = `translate3d(calc(-50% + ${(px * 10).toFixed(1)}px), ${(py * 4).toFixed(1)}px, 0)`;
-        }
-        if (midMeadowRef.current) {
-          midMeadowRef.current.style.transform = `translate3d(${(px * 13).toFixed(1)}px, ${(py * 5).toFixed(1)}px, 0)`;
-        }
-        if (nearSlopeRef.current) {
-          nearSlopeRef.current.style.transform = `translate3d(${(px * 20).toFixed(1)}px, ${(py * 7).toFixed(1)}px, 0)`;
-        }
-      }
-      rafId = requestAnimationFrame(tick);
+    const onVisibility = () => {
+      if (!document.hidden) ensureRunning();
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
-    rafId = requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', onVisibility);
+    ensureRunning();
 
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('deviceorientation', onDeviceOrientation);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 
@@ -230,15 +256,10 @@ function smoothstepRange(edge0: number, edge1: number, x: number): number {
             WebkitMaskImage:
               'radial-gradient(ellipse 72% 84% at 50% 88%, rgba(0,0,0,0.95) 28%, rgba(0,0,0,0.65) 68%, transparent 100%)',
           }}
-          className="pointer-events-none absolute bottom-[27%] sm:bottom-[30%] left-1/2 w-[112vw] max-w-[1040px] -translate-x-1/2 will-change-[opacity]"
+          className="pointer-events-none absolute bottom-[27%] sm:bottom-[30%] left-1/2 w-[112vw] max-w-[1600px] -translate-x-1/2 blur-[4px] will-change-[opacity]"
         >
           <svg viewBox="0 0 1000 500" className="h-auto w-full overflow-visible" fill="none">
-            <defs>
-              <filter id="rainbowSoftBlur" x="-6%" y="-6%" width="112%" height="112%">
-                <feGaussianBlur stdDeviation="5.5" />
-              </filter>
-            </defs>
-            <g filter="url(#rainbowSoftBlur)">
+            <g>
               {/* Faint Outer Secondary Pastel Rainbow (reversed spectrum) */}
               <path d="M 46 475 A 454 415 0 0 1 954 475" stroke="#D8C2EC" strokeOpacity="0.24" strokeWidth="7" />
               <path d="M 54 475 A 446 407 0 0 1 946 475" stroke="#BFE0F0" strokeOpacity="0.24" strokeWidth="7" />
@@ -266,17 +287,17 @@ function smoothstepRange(edge0: number, edge1: number, x: number): number {
           opacity: sunWarmth,
           transform: `translate3d(0px, ${lerpNum(26, -12, progress)}px, 0) scale(${0.86 + progress * 0.28})`,
         }}
-        className="absolute bottom-[34%] sm:bottom-[37%] left-1/2 h-72 w-72 sm:h-[400px] sm:w-[400px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,244,214,0.88)_0%,rgba(255,214,176,0.46)_38%,rgba(255,214,176,0.12)_60%,transparent_76%)] will-change-transform"
+        className="absolute bottom-[34%] sm:bottom-[37%] left-1/2 h-[clamp(260px,34vw,620px)] w-[clamp(260px,34vw,620px)] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,244,214,0.88)_0%,rgba(255,214,176,0.46)_38%,rgba(255,214,176,0.12)_60%,transparent_76%)] will-change-transform"
       >
         {/* Crisp sunlit golden sun disc positioned cleanly above the Mandap crown */}
-        <div className="absolute left-1/2 top-[26%] sm:top-[25%] h-14 w-14 sm:h-20 sm:w-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,253,242,0.98)_0%,rgba(255,233,174,0.92)_46%,rgba(252,198,128,0.52)_78%,transparent_100%)] shadow-[0_0_32px_rgba(255,222,150,0.75)]" />
+        <div className="absolute left-1/2 top-[26%] sm:top-[25%] h-[clamp(54px,5.6vw,116px)] w-[clamp(54px,5.6vw,116px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,253,242,0.98)_0%,rgba(255,233,174,0.92)_46%,rgba(252,198,128,0.52)_78%,transparent_100%)] shadow-[0_0_32px_rgba(255,222,150,0.75)]" />
       </div>
 
       {/* Volumetric Golden Sunbeams sweeping warmly across the Bridge on Sun tap */}
       {sunRayBurstKey > 0 && (
         <div
           key={sunRayBurstKey}
-          className="animate-sun-ray-sweep pointer-events-none fixed left-1/2 bottom-[14%] sm:bottom-[16%] z-[5] h-[54vh] w-[94vw] max-w-4xl origin-top will-change-[opacity,transform]"
+          className="animate-sun-ray-sweep pointer-events-none fixed left-1/2 bottom-[14%] sm:bottom-[16%] z-[5] h-[54vh] w-[94vw] max-w-[var(--stage-w)] origin-top will-change-[opacity,transform]"
           style={{
             maskImage:
               'radial-gradient(ellipse at 50% 6%, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.8) 46%, rgba(0,0,0,0.22) 78%, transparent 100%)',
@@ -326,33 +347,29 @@ function smoothstepRange(edge0: number, edge1: number, x: number): number {
               >
                 <svg viewBox="0 0 180 96" className="h-auto w-full overflow-visible" fill="none">
                   <defs>
-                    <linearGradient id={`cloudTop-${c.id}`} x1="0.2" y1="0" x2="0.5" y2="1">
+                    <radialGradient id={`cloudTop-${c.id}`} cx="45%" cy="35%" r="65%">
                       <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-                      <stop offset="56%" stopColor="#FFF6F0" stopOpacity="0.9" />
-                      <stop offset="100%" stopColor="#F2D7DC" stopOpacity="0.72" />
-                    </linearGradient>
-                    <linearGradient id={`cloudBase-${c.id}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#FFF8F3" stopOpacity="0.75" />
-                      <stop offset="100%" stopColor="#EACBD4" stopOpacity="0.48" />
-                    </linearGradient>
-                    <filter id={`cloudSoft-${c.id}`} x="-12%" y="-12%" width="124%" height="124%">
-                      <feGaussianBlur stdDeviation="2.4" />
-                    </filter>
+                      <stop offset="68%" stopColor="#FFF6F0" stopOpacity="0.88" />
+                      <stop offset="100%" stopColor="#F2D7DC" stopOpacity="0.18" />
+                    </radialGradient>
+                    <radialGradient id={`cloudBase-${c.id}`} cx="50%" cy="50%" r="55%">
+                      <stop offset="0%" stopColor="#FFF8F3" stopOpacity="0.72" />
+                      <stop offset="65%" stopColor="#EACBD4" stopOpacity="0.42" />
+                      <stop offset="100%" stopColor="#EACBD4" stopOpacity="0" />
+                    </radialGradient>
                   </defs>
 
-                  {/* Soft atmospheric underside mist */}
-                  <g filter={`url(#cloudSoft-${c.id})`}>
-                    <ellipse
-                      cx="90"
-                      cy="66"
-                      rx={c.variant === 2 ? '72' : '64'}
-                      ry="18"
-                      fill={`url(#cloudBase-${c.id})`}
-                    />
-                  </g>
+                  {/* Soft atmospheric underside mist (zero SVG filter cost) */}
+                  <ellipse
+                    cx="90"
+                    cy="66"
+                    rx={c.variant === 2 ? '74' : '66'}
+                    ry="19"
+                    fill={`url(#cloudBase-${c.id})`}
+                  />
 
                   {c.variant === 0 ? (
-                    <g filter={`url(#cloudSoft-${c.id})`}>
+                    <g>
                       <circle cx="46" cy="56" r="22" fill={`url(#cloudTop-${c.id})`} />
                       <circle cx="76" cy="40" r="29" fill={`url(#cloudTop-${c.id})`} />
                       <circle cx="110" cy="44" r="25" fill={`url(#cloudTop-${c.id})`} />
@@ -360,7 +377,7 @@ function smoothstepRange(edge0: number, edge1: number, x: number): number {
                       <ellipse cx="92" cy="60" rx="58" ry="18" fill={`url(#cloudTop-${c.id})`} />
                     </g>
                   ) : c.variant === 1 ? (
-                    <g filter={`url(#cloudSoft-${c.id})`}>
+                    <g>
                       <circle cx="42" cy="58" r="19" fill={`url(#cloudTop-${c.id})`} />
                       <circle cx="68" cy="44" r="24" fill={`url(#cloudTop-${c.id})`} />
                       <circle cx="98" cy="37" r="27" fill={`url(#cloudTop-${c.id})`} />
@@ -368,7 +385,7 @@ function smoothstepRange(edge0: number, edge1: number, x: number): number {
                       <ellipse cx="88" cy="60" rx="54" ry="17" fill={`url(#cloudTop-${c.id})`} />
                     </g>
                   ) : (
-                    <g filter={`url(#cloudSoft-${c.id})`}>
+                    <g>
                       <circle cx="38" cy="58" r="21" fill={`url(#cloudTop-${c.id})`} />
                       <circle cx="68" cy="42" r="27" fill={`url(#cloudTop-${c.id})`} />
                       <circle cx="102" cy="36" r="30" fill={`url(#cloudTop-${c.id})`} />
@@ -407,7 +424,7 @@ function smoothstepRange(edge0: number, edge1: number, x: number): number {
             } absolute will-change-transform`}
           >
             <div style={{ transform: `scale(${b.scale})` }}>
-              <svg viewBox="0 0 56 36" className="h-6 w-10 sm:h-7 sm:w-12 drop-shadow-[0_2px_3px_rgba(92,48,58,0.14)]" fill="none">
+              <svg viewBox="0 0 56 36" className="h-6 w-10 sm:h-7 sm:w-12 2xl:h-9 2xl:w-16 drop-shadow-[0_2px_3px_rgba(92,48,58,0.14)]" fill="none">
                 {/* Far Wing (slightly higher & softer tone) */}
                 <g
                   className="animate-bird-wing-far"
@@ -505,7 +522,7 @@ function smoothstepRange(edge0: number, edge1: number, x: number): number {
             transform: 'translate3d(-50%, 0, 0)',
             opacity: 0.54 + progress * 0.4,
           }}
-          className="absolute bottom-[34%] sm:bottom-[36%] left-1/2 w-[170px] sm:w-[235px] md:w-[270px] will-change-transform"
+          className="absolute bottom-[34%] sm:bottom-[36%] left-1/2 w-[clamp(165px,20vw,410px)] will-change-transform"
         >
           <svg viewBox="0 0 240 190" className="h-auto w-full" fill="none">
             <defs>

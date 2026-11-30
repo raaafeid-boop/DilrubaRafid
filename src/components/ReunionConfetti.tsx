@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { getOptimalCanvasDpr } from '../utils/performance';
 
 interface ReunionConfettiProps {
   active: boolean;
@@ -100,13 +101,14 @@ export const ReunionConfetti: React.FC<ReunionConfettiProps> = React.memo(({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let width = window.innerWidth;
     let height = window.innerHeight;
+    let dpr = getOptimalCanvasDpr(width);
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
+      dpr = getOptimalCanvasDpr(width);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -166,7 +168,7 @@ export const ReunionConfetti: React.FC<ReunionConfettiProps> = React.memo(({
     const spawnRainWave = (count: number) => {
       const { originX, stageTop } = getOrigin();
       const shapes: ConfettiParticle['shape'][] = ['ribbon', 'heart', 'petal', 'sparkle'];
-      const spreadX = Math.min(width * 0.72, 460);
+      const spreadX = Math.min(width * 0.72, 920);
       const startTop = Math.max(-24, stageTop - 90);
 
       for (let i = 0; i < count; i++) {
@@ -193,6 +195,16 @@ export const ReunionConfetti: React.FC<ReunionConfettiProps> = React.memo(({
     };
 
     const render = (now: number) => {
+      if (document.hidden) {
+        lastTime = now;
+        if (particles.length > 0) {
+          rafId = requestAnimationFrame(render);
+        } else {
+          isLoopRunning = false;
+        }
+        return;
+      }
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 

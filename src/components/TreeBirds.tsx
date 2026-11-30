@@ -204,8 +204,26 @@ export const TreeBirds: React.FC<TreeBirdsProps> = React.memo(({
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let rafId = 0;
+    let lastIdleUpdate = 0;
 
     const updatePositions = (now: number) => {
+      if (document.hidden) {
+        rafId = requestAnimationFrame(updatePositions);
+        return;
+      }
+
+      const bothPerched =
+        treesRef.current.left.phase === 'perched' &&
+        treesRef.current.right.phase === 'perched';
+
+      if (bothPerched && lastIdleUpdate !== 0 && now - lastIdleUpdate < 60) {
+        rafId = requestAnimationFrame(updatePositions);
+        return;
+      }
+      if (bothPerched) {
+        lastIdleUpdate = now;
+      }
+
       const vw = Math.max(320, window.innerWidth);
       const vh = Math.max(320, window.innerHeight);
       const tSec = now * 0.001;
@@ -339,8 +357,16 @@ export const TreeBirds: React.FC<TreeBirdsProps> = React.memo(({
       rafId = requestAnimationFrame(updatePositions);
     };
 
+    const onResize = () => {
+      lastIdleUpdate = 0;
+    };
+    window.addEventListener('resize', onResize);
+
     rafId = requestAnimationFrame(updatePositions);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+    };
   }, [active]);
 
   const handleTriggerTree = (side: TreeSide, e: React.MouseEvent<HTMLButtonElement>) => {
@@ -383,7 +409,7 @@ export const TreeBirds: React.FC<TreeBirdsProps> = React.memo(({
               }}
               aria-hidden="true"
               style={{ left: 0, top: 0 }}
-              className="pointer-events-none absolute h-7 w-9 sm:h-8 sm:w-11 will-change-transform"
+              className="pointer-events-none absolute h-[clamp(26px,3.2vh,54px)] w-[clamp(34px,4.2vh,70px)] will-change-transform"
             >
               <svg
                 viewBox="0 0 36 28"
@@ -456,7 +482,7 @@ export const TreeBirds: React.FC<TreeBirdsProps> = React.memo(({
               aria-label={`Click the ${BIRD_BATCHES[st.batchIndex].label} perched on the ${side} tree to let them fly away`}
               className={`pointer-events-auto absolute bottom-[40%] sm:bottom-[43%] ${
                 side === 'left' ? 'left-[1.2%] sm:left-[2%]' : 'right-[1.2%] sm:right-[2%]'
-              } h-14 w-16 sm:h-16 sm:w-20 cursor-pointer rounded-full bg-transparent transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F]`}
+              } h-[clamp(54px,7vw,120px)] w-[clamp(62px,8vw,140px)] cursor-pointer rounded-full bg-transparent transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B1E3F]`}
             />
           );
         })}

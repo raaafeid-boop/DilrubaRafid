@@ -95,11 +95,11 @@ export const Part1CornerVines: React.FC = React.memo(() => {
   return (
     <div className="pointer-events-none fixed inset-0 z-[17] overflow-hidden select-none" aria-hidden="true">
       {/* Top-Left Delicate Willow & Rose-Gold Vines */}
-      <div className="absolute -left-2 -top-2 h-36 w-36 sm:h-52 sm:w-52 md:h-64 md:w-64">
+      <div className="absolute -left-2 -top-2 h-[clamp(140px,19vw,350px)] w-[clamp(140px,19vw,350px)]">
         <CornerVineCluster mirror={false} />
       </div>
       {/* Top-Right Delicate Willow & Rose-Gold Vines */}
-      <div className="absolute -right-2 -top-2 h-36 w-36 sm:h-52 sm:w-52 md:h-64 md:w-64">
+      <div className="absolute -right-2 -top-2 h-[clamp(140px,19vw,350px)] w-[clamp(140px,19vw,350px)]">
         <CornerVineCluster mirror />
       </div>
     </div>

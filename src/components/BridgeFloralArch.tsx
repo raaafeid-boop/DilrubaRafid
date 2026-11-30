@@ -61,7 +61,7 @@ export const BridgeFloralArch: React.FC<BridgeFloralArchProps> = React.memo(({ p
     <div
       aria-hidden="true"
       style={{ opacity: smoothstep(0, 0.16, bloom) }}
-      className="pointer-events-none absolute left-1/2 bottom-[42px] sm:bottom-[50px] md:bottom-[58px] z-[10] w-[178px] sm:w-[252px] md:w-[292px] -translate-x-1/2 will-change-[opacity,transform]"
+      className="pointer-events-none absolute left-1/2 bottom-[calc(var(--bridge-h)*0.47)] z-[10] w-[clamp(172px,24vw,430px)] -translate-x-1/2 will-change-[opacity,transform]"
     >
       <svg viewBox="0 0 360 280" className="block h-auto w-full overflow-visible" fill="none">
         <defs>

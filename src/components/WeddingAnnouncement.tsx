@@ -44,7 +44,7 @@ export const WeddingAnnouncement: React.FC<WeddingAnnouncementProps> = React.mem
       style={{
         pointerEvents: isInteractive ? 'auto' : 'none',
       }}
-      className="relative z-20 mx-auto w-full max-w-2xl px-4 pb-12 sm:px-6"
+      className="relative z-20 mx-auto w-full max-w-2xl xl:max-w-3xl 2xl:max-w-[52rem] px-4 pb-12 sm:px-6"
     >
       <div
         data-lantern-avoid="true"
@@ -66,13 +66,13 @@ export const WeddingAnnouncement: React.FC<WeddingAnnouncementProps> = React.mem
         {/* Main Heading */}
         <h2
           id="wedding-announcement-heading"
-          className="relative mt-4 font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-[#7A1C38] text-balance"
+          className="relative mt-4 font-serif text-3xl sm:text-5xl 2xl:text-[3.4rem] font-semibold tracking-tight text-[#7A1C38] text-balance"
         >
           We&apos;re Getting Married!
         </h2>
 
         {/* Main Invitation Message */}
-        <div className="relative mx-auto mt-5 max-w-xl space-y-4 font-sans text-sm sm:text-base leading-relaxed text-[#4E3439]">
+        <div className="relative mx-auto mt-5 max-w-xl 2xl:max-w-2xl space-y-4 font-sans text-sm sm:text-base 2xl:text-lg leading-relaxed text-[#4E3439]">
           <p>
             Two hearts, two families, and one beautiful promise — to choose each
             other, every day, for a lifetime.
@@ -107,7 +107,7 @@ export const WeddingAnnouncement: React.FC<WeddingAnnouncementProps> = React.mem
         </div>
 
         {/* Additional Message */}
-        <div className="relative mx-auto max-w-xl space-y-3.5 font-sans text-sm sm:text-base leading-relaxed text-[#4E3439]">
+        <div className="relative mx-auto max-w-xl 2xl:max-w-2xl space-y-3.5 font-sans text-sm sm:text-base 2xl:text-lg leading-relaxed text-[#4E3439]">
           <p>
             May our days be filled with laughter, our home with warmth, and our
             journey together with endless love.
@@ -118,7 +118,7 @@ export const WeddingAnnouncement: React.FC<WeddingAnnouncementProps> = React.mem
         </div>
 
         {/* Final Emotional Closing Line */}
-        <p className="relative mt-6 font-serif text-lg sm:text-xl italic font-medium text-[#8B1E3F]">
+        <p className="relative mt-6 font-serif text-lg sm:text-xl 2xl:text-2xl italic font-medium text-[#8B1E3F]">
           Two people, two journeys, one destination — forever.
         </p>
 

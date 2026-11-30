@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { getOptimalCanvasDpr } from '../utils/performance';
 
 interface Part1InteractiveSkyProps {
   active: boolean;
@@ -206,14 +207,15 @@ export const Part1InteractiveSky: React.FC<Part1InteractiveSkyProps> = React.mem
 
     let vw = window.innerWidth;
     let vh = window.innerHeight;
-    let dpr = Math.min(2, window.devicePixelRatio || 1);
+    let dpr = getOptimalCanvasDpr(vw);
 
     const resize = () => {
       vw = window.innerWidth;
       vh = window.innerHeight;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = vw * dpr;
-      canvas.height = vh * dpr;
+      dpr = getOptimalCanvasDpr(vw);
+      canvas.width = Math.floor(vw * dpr);
+      canvas.height = Math.floor(vh * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
 
@@ -326,13 +328,25 @@ export const Part1InteractiveSky: React.FC<Part1InteractiveSkyProps> = React.mem
       ctx.fill();
     };
 
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        lastTime = performance.now();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     const tick = (now: number) => {
+      if (document.hidden || opacityRef.current <= 0.01) {
+        lastTime = now;
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
       const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const t = now * 0.001;
 
       // 1. Render cursor/tap trail on canvas
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, vw, vh);
 
       const arr = particlesRef.current;
@@ -485,10 +499,11 @@ export const Part1InteractiveSky: React.FC<Part1InteractiveSkyProps> = React.mem
               ? 0.72 + 0.28 * Math.sin(b.flapPhase)
               : 0.65 + 0.35 * Math.sin(b.flapPhase);
 
+        const viewportCritterScale = vw >= 2200 ? 1.38 : vw >= 1600 ? 1.15 : 1;
         const bobScale =
-          b.kind === 'butterfly'
+          (b.kind === 'butterfly'
             ? 1 + Math.sin(b.flapPhase) * 0.045
-            : 1 + b.startle * 0.08;
+            : 1 + b.startle * 0.08) * viewportCritterScale;
 
         const el = critterElMapRef.current.get(id);
         if (el) {
@@ -528,6 +543,7 @@ export const Part1InteractiveSky: React.FC<Part1InteractiveSkyProps> = React.mem
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('blur', onPointerLeave);
       document.removeEventListener('mouseleave', onPointerLeave);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [active, seeds]);
 

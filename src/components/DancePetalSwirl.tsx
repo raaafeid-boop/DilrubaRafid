@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { getOptimalCanvasDpr } from '../utils/performance';
 
 interface DancePetalSwirlProps {
   active: boolean;
@@ -58,23 +59,25 @@ export const DancePetalSwirl: React.FC<DancePetalSwirlProps> = React.memo(({
 
     let width = 300;
     let height = 104;
-    let dpr = Math.min(2, window.devicePixelRatio || 1);
+    let dpr = getOptimalCanvasDpr();
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       width = Math.max(220, rect.width || 300);
       height = Math.max(80, rect.height || 104);
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = getOptimalCanvasDpr();
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
 
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    resizeObserver?.observe(canvas);
+
     const SWIRL_DURATION_MS = 3800;
-    let burstActive = false;
     let burstStartMs = 0;
-    let nextBurstMs = performance.now() + 1450;
     let petals: SwirlPetal[] = [];
 
     const spawnSwirlRing = (now: number) => {
@@ -95,7 +98,6 @@ export const DancePetalSwirl: React.FC<DancePetalSwirlProps> = React.memo(({
           color: palette[idx % palette.length],
         };
       });
-      burstActive = true;
       burstStartMs = now;
     };
 
@@ -125,88 +127,107 @@ export const DancePetalSwirl: React.FC<DancePetalSwirlProps> = React.memo(({
     };
 
     let rafId = 0;
+    let timeoutId = 0;
     let lastTime = performance.now();
+    let disposed = false;
+
+    const scheduleNextSwirl = (delayMs: number) => {
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => {
+        if (disposed) return;
+        if (document.hidden) {
+          scheduleNextSwirl(1500);
+          return;
+        }
+        const now = performance.now();
+        spawnSwirlRing(now);
+        lastTime = now;
+        rafId = requestAnimationFrame(tick);
+      }, delayMs);
+    };
 
     const tick = (now: number) => {
+      if (disposed) return;
+      if (document.hidden) {
+        ctx.clearRect(0, 0, width, height);
+        petals = [];
+        scheduleNextSwirl(1800);
+        return;
+      }
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
       ctx.clearRect(0, 0, width, height);
 
-      if (!burstActive && now >= nextBurstMs) {
-        spawnSwirlRing(now);
+      const elapsed = now - burstStartMs;
+      const u = Math.min(1, elapsed / SWIRL_DURATION_MS);
+
+      if (u >= 1) {
+        petals = [];
+        scheduleNextSwirl(5600 + Math.random() * 2800);
+        return;
       }
 
-      if (burstActive) {
-        const elapsed = now - burstStartMs;
-        const u = Math.min(1, elapsed / SWIRL_DURATION_MS);
+      // Smooth bell fade-in & slow taper-out
+      const fadeIn = Math.min(1, u / 0.24);
+      const fadeOut = u > 0.64 ? Math.max(0, 1 - (u - 0.64) / 0.36) : 1;
+      const envelope = fadeIn * fadeIn * fadeOut;
 
-        if (u >= 1) {
-          burstActive = false;
-          petals = [];
-          nextBurstMs = now + 5600 + Math.random() * 2800;
-        } else {
-          // Smooth bell fade-in & slow taper-out
-          const fadeIn = Math.min(1, u / 0.24);
-          const fadeOut = u > 0.64 ? Math.max(0, 1 - (u - 0.64) / 0.36) : 1;
-          const envelope = fadeIn * fadeIn * fadeOut;
+      // Elliptical ring expands subtly with their slow-dance turn
+      const expand = 0.78 + Math.sin(u * Math.PI * 0.85) * 0.26;
+      const cx = width * 0.5;
+      const cy = height * 0.64;
+      const maxRx = width * 0.41;
+      const maxRy = height * 0.21;
 
-          // Elliptical ring expands subtly with their slow-dance turn
-          const expand = 0.78 + Math.sin(u * Math.PI * 0.85) * 0.26;
-          const cx = width * 0.5;
-          const cy = height * 0.64;
-          const maxRx = width * 0.41;
-          const maxRy = height * 0.21;
+      const renderList = petals.map((p) => {
+        p.angle += p.angVel * dt * (1.12 - u * 0.28);
+        p.tilt += p.tiltSpeed * dt;
 
-          // Update & depth-sort so petals crossing behind ankles stay softer
-          const renderList = petals.map((p) => {
-            p.angle += p.angVel * dt * (1.12 - u * 0.28);
-            p.tilt += p.tiltSpeed * dt;
+        const rx = maxRx * p.radiusFrac * expand;
+        const ry = maxRy * p.radiusFrac * expand;
+        const x = cx + Math.cos(p.angle) * rx;
+        const sinA = Math.sin(p.angle);
+        const lift = Math.sin(u * Math.PI) * p.liftMax + Math.sin(now * 0.004 + p.phase) * 2.2;
+        const y = cy + sinA * ry - lift;
 
-            const rx = maxRx * p.radiusFrac * expand;
-            const ry = maxRy * p.radiusFrac * expand;
-            const x = cx + Math.cos(p.angle) * rx;
-            const sinA = Math.sin(p.angle);
-            const lift = Math.sin(u * Math.PI) * p.liftMax + Math.sin(now * 0.004 + p.phase) * 2.2;
-            const y = cy + sinA * ry - lift;
+        const depthFront = sinA >= 0;
+        const depthFade = depthFront ? 1 : 0.48;
+        const alpha = envelope * depthFade * (lightsOffRef.current ? 0.78 : 0.68);
 
-            // Petals behind the couple (sinA < 0) appear slightly softer so they never compete with ankles
-            const depthFront = sinA >= 0;
-            const depthFade = depthFront ? 1 : 0.48;
-            const alpha = envelope * depthFade * (lightsOffRef.current ? 0.78 : 0.68);
+        return { p, x, y, alpha, sinA, depthFront };
+      });
 
-            return { p, x, y, alpha, sinA, depthFront };
-          });
+      renderList.sort((a, b) => a.sinA - b.sinA);
 
-          renderList.sort((a, b) => a.sinA - b.sinA);
+      if (envelope > 0.15) {
+        ctx.save();
+        ctx.strokeStyle = lightsOffRef.current
+          ? `rgba(255, 224, 178, ${(envelope * 0.14).toFixed(3)})`
+          : `rgba(244, 172, 190, ${(envelope * 0.18).toFixed(3)})`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 2, maxRx * 0.62 * expand, maxRy * 0.58 * expand, 0, 0.12 * Math.PI, 0.88 * Math.PI);
+        ctx.stroke();
+        ctx.restore();
+      }
 
-          // Whisper-thin sunlit swirl shimmer trail beneath front arc
-          if (envelope > 0.15) {
-            ctx.save();
-            ctx.strokeStyle = lightsOffRef.current
-              ? `rgba(255, 224, 178, ${(envelope * 0.14).toFixed(3)})`
-              : `rgba(244, 172, 190, ${(envelope * 0.18).toFixed(3)})`;
-            ctx.lineWidth = 1.1;
-            ctx.beginPath();
-            ctx.ellipse(cx, cy - 2, maxRx * 0.62 * expand, maxRy * 0.58 * expand, 0, 0.12 * Math.PI, 0.88 * Math.PI);
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          for (const item of renderList) {
-            drawPetal(item.p, item.x, item.y, item.alpha, item.depthFront);
-          }
-        }
+      for (const item of renderList) {
+        drawPetal(item.p, item.x, item.y, item.alpha, item.depthFront);
       }
 
       rafId = requestAnimationFrame(tick);
     };
 
     window.addEventListener('resize', resize);
-    rafId = requestAnimationFrame(tick);
+    scheduleNextSwirl(1450);
 
     return () => {
+      disposed = true;
+      window.clearTimeout(timeoutId);
       cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
       window.removeEventListener('resize', resize);
     };
   }, [active]);
@@ -217,7 +238,7 @@ export const DancePetalSwirl: React.FC<DancePetalSwirlProps> = React.memo(({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute -bottom-1 sm:bottom-0 left-1/2 z-[15] h-[88px] w-[250px] -translate-x-1/2 sm:h-[112px] sm:w-[330px] motion-reduce:hidden"
+      className="pointer-events-none absolute -bottom-1 sm:bottom-0 left-1/2 z-[15] h-[clamp(86px,13vh,180px)] w-[clamp(240px,26vw,520px)] -translate-x-1/2 motion-reduce:hidden"
     />
   );
 });

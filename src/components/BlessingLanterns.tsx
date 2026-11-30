@@ -134,6 +134,8 @@ function getLanternDisplay(text: string): { preview: string; isLong: boolean } {
 }
 
 function getTagWidth(containerWidth: number): number {
+  if (containerWidth >= 1800) return 216;
+  if (containerWidth >= 1360) return 184;
   if (containerWidth >= 1040) return 168;
   if (containerWidth >= 700) return 146;
   return Math.max(96, Math.min(118, Math.floor(containerWidth / 2 - 86)));
@@ -451,11 +453,24 @@ export const BlessingLanterns: React.FC<BlessingLanternsProps> = React.memo(({
     document.addEventListener('mouseleave', onPointerLeave);
     window.addEventListener('resize', onResize);
 
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        lastTime = performance.now();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     let rafId = 0;
     let lastTime = performance.now();
     let frameCount = 0;
 
     const tick = (now: number) => {
+      if (document.hidden) {
+        lastTime = now;
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
       const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       frameCount++;
@@ -675,6 +690,7 @@ export const BlessingLanterns: React.FC<BlessingLanternsProps> = React.memo(({
       window.removeEventListener('blur', onPointerLeave);
       document.removeEventListener('mouseleave', onPointerLeave);
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [items, visible]);
 
@@ -714,7 +730,7 @@ export const BlessingLanterns: React.FC<BlessingLanternsProps> = React.memo(({
                 />
                 <svg
                   viewBox="0 0 40 48"
-                  className="relative h-9 w-8 sm:h-10 sm:w-9"
+                  className="relative h-9 w-8 sm:h-10 sm:w-9 2xl:h-12 2xl:w-11"
                   fill="none"
                 >
                   <defs>
@@ -807,7 +823,7 @@ export const BlessingLanterns: React.FC<BlessingLanternsProps> = React.memo(({
                 }`}
               >
                 <p
-                  className={`break-words font-serif text-xs sm:text-sm font-semibold leading-snug transition-colors duration-700 ${
+                  className={`break-words font-serif text-xs sm:text-sm 2xl:text-base font-semibold leading-snug transition-colors duration-700 ${
                     lightsOff ? 'text-[#FFF5EC]' : 'text-[#6B1630]'
                   }`}
                 >

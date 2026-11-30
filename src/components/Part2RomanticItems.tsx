@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { getOptimalCanvasDpr } from '../utils/performance';
 
 interface Part2RomanticItemsProps {
   active: boolean;
@@ -41,14 +42,15 @@ export const Part2RomanticItems: React.FC<Part2RomanticItemsProps> = React.memo(
 
     let vw = window.innerWidth;
     let vh = window.innerHeight;
-    let dpr = Math.min(2, window.devicePixelRatio || 1);
+    let dpr = getOptimalCanvasDpr(vw);
 
     const resize = () => {
       vw = window.innerWidth;
       vh = window.innerHeight;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = getOptimalCanvasDpr(vw);
       canvas.width = Math.floor(vw * dpr);
       canvas.height = Math.floor(vh * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
 
@@ -98,6 +100,7 @@ export const Part2RomanticItems: React.FC<Part2RomanticItemsProps> = React.memo(
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
 
     let rafId = 0;
+    let isRunning = false;
     let lastTime = performance.now();
 
     const drawHeart = (size: number) => {
@@ -113,7 +116,6 @@ export const Part2RomanticItems: React.FC<Part2RomanticItemsProps> = React.memo(
       const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, vw, vh);
 
       const arr = particlesRef.current;
@@ -156,16 +158,62 @@ export const Part2RomanticItems: React.FC<Part2RomanticItemsProps> = React.memo(
         ctx.restore();
       }
 
+      if (arr.length > 0 && !document.hidden) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        isRunning = false;
+        if (arr.length === 0) {
+          ctx.clearRect(0, 0, vw, vh);
+        }
+      }
+    };
+
+    const ensureLoopRunning = () => {
+      if (isRunning || document.hidden) return;
+      isRunning = true;
+      lastTime = performance.now();
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
+    const onSpawnDust = (x: number, y: number, count: number, burst = false) => {
+      spawnDust(x, y, count, burst);
+      ensureLoopRunning();
+    };
+
+    const onMoveWrapped = (e: PointerEvent) => {
+      const now = performance.now();
+      const dx = e.clientX - lastTrailRef.current.x;
+      const dy = e.clientY - lastTrailRef.current.y;
+      if (Math.hypot(dx, dy) > 18 && now - lastTrailRef.current.time > 34) {
+        lastTrailRef.current = { x: e.clientX, y: e.clientY, time: now };
+        onSpawnDust(e.clientX, e.clientY, 1, false);
+      }
+    };
+
+    const onDownWrapped = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea')) return;
+      onSpawnDust(e.clientX, e.clientY, 6, true);
+    };
+
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onMoveWrapped, { passive: true });
+    window.addEventListener('pointerdown', onDownWrapped, { passive: true });
+
+    const onVisibilityChange = () => {
+      if (!document.hidden && particlesRef.current.length > 0) {
+        ensureLoopRunning();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onMoveWrapped);
+      window.removeEventListener('pointerdown', onDownWrapped);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [active]);
 

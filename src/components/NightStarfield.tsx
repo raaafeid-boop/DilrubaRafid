@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { getOptimalCanvasDpr, isConstrainedViewportOrDevice } from '../utils/performance';
 
 interface NightStarfieldProps {
   active: boolean;
@@ -124,19 +125,20 @@ export const NightStarfield: React.FC<NightStarfieldProps> = React.memo(({ activ
 
     let vw = window.innerWidth;
     let vh = window.innerHeight;
-    let dpr = Math.min(2, window.devicePixelRatio || 1);
+    let dpr = getOptimalCanvasDpr(vw);
 
     const resize = () => {
       vw = window.innerWidth;
       vh = window.innerHeight;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = vw * dpr;
-      canvas.height = vh * dpr;
+      dpr = getOptimalCanvasDpr(vw);
+      canvas.width = Math.floor(vw * dpr);
+      canvas.height = Math.floor(vh * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
 
-    const stars: StarSpec[] = Array.from({ length: 74 }, (_, idx) => {
+    const starCount = isConstrainedViewportOrDevice(vw) ? 50 : 74;
+    const stars: StarSpec[] = Array.from({ length: starCount }, (_, idx) => {
       const seed1 = ((idx * 173 + 29) % 1000) / 1000;
       const seed2 = ((idx * 311 + 57) % 1000) / 1000;
       return {
@@ -267,9 +269,21 @@ export const NightStarfield: React.FC<NightStarfieldProps> = React.memo(({ activ
       };
     }
 
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        lastTime = performance.now();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     let rafId = 0;
     let lastTime = performance.now();
     const tick = (now: number) => {
+      if (document.hidden) {
+        lastTime = now;
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       drawStaticOrFrame(now, dt);
@@ -280,6 +294,7 @@ export const NightStarfield: React.FC<NightStarfieldProps> = React.memo(({ activ
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [active]);
 

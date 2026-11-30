@@ -556,11 +556,27 @@ export const WeddingStringLights: React.FC<WeddingStringLightsProps> = React.mem
 
   const isMobile = viewportWidth < 640;
   const isTablet = viewportWidth >= 640 && viewportWidth < 1024;
-  const swagCount = isMobile ? 3 : isTablet ? 4 : Math.max(5, Math.round(viewportWidth / 245));
-  const viewHeight = isMobile ? 136 : isTablet ? 166 : 196;
-  const anchorY = isMobile || isTablet ? 4 : 6;
-  const sagDepth = isMobile ? 28 : isTablet ? 38 : 46;
-  const scaleFactor = isMobile ? 0.78 : isTablet ? 0.92 : 1.04;
+  const swagCount = isMobile
+    ? 3
+    : isTablet
+      ? 4
+      : Math.min(8, Math.max(5, Math.round(viewportWidth / 270)));
+  const viewHeight = isMobile
+    ? 136
+    : isTablet
+      ? 166
+      : Math.round(Math.min(280, Math.max(185, viewportWidth * 0.115)));
+  const anchorY = isMobile || isTablet ? 4 : Math.round(6 + (viewportWidth > 1920 ? 3 : 0));
+  const sagDepth = isMobile
+    ? 28
+    : isTablet
+      ? 38
+      : Math.round(Math.min(68, Math.max(44, viewportWidth * 0.028)));
+  const scaleFactor = isMobile
+    ? 0.78
+    : isTablet
+      ? 0.92
+      : Number(Math.min(1.52, Math.max(0.96, viewportWidth / 1360)).toFixed(2));
 
   return (
     <div

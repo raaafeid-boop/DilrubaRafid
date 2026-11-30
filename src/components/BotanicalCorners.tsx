@@ -110,9 +110,9 @@ export const BotanicalCorners: React.FC = React.memo(() => {
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
       {/* Bottom Left */}
-      <RoseSpray className="absolute -bottom-5 -left-5 h-22 w-22 sm:h-36 sm:w-36 md:h-48 md:w-48 -scale-y-100 opacity-85 drop-shadow-sm" />
+      <RoseSpray className="absolute -bottom-5 -left-5 h-[clamp(88px,15vw,275px)] w-[clamp(88px,15vw,275px)] -scale-y-100 opacity-85 drop-shadow-sm" />
       {/* Bottom Right */}
-      <RoseSpray className="absolute -bottom-5 -right-5 h-22 w-22 sm:h-36 sm:w-36 md:h-48 md:w-48 -scale-x-100 -scale-y-100 opacity-85 drop-shadow-sm" />
+      <RoseSpray className="absolute -bottom-5 -right-5 h-[clamp(88px,15vw,275px)] w-[clamp(88px,15vw,275px)] -scale-x-100 -scale-y-100 opacity-85 drop-shadow-sm" />
     </div>
   );
 });

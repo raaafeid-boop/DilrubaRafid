@@ -38,13 +38,10 @@ function SilkSwag({
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
 
-        <filter id={`silkBlur-${idSuffix}`} x="-12%" y="-12%" width="124%" height="124%">
-          <feGaussianBlur stdDeviation="2.4" />
-        </filter>
       </defs>
 
-      {/* Subtle ambient organza glow in upper corner */}
-      <g filter={`url(#silkBlur-${idSuffix})`}>
+      {/* Ambient feathered organza swags (gradient-feathered, zero SVG filter cost) */}
+      <g>
         {/* Wide sheer blush organza upper swag draping softly across corner */}
         <path
           d="M -12 -10 L 296 -10 C 236 42, 148 76, 62 114 C 32 146, 14 188, -10 226 Z"
@@ -119,13 +116,13 @@ export const Part2SilkDrapery: React.FC<Part2SilkDraperyProps> = React.memo(({ l
       className="pointer-events-none fixed inset-0 z-[18] overflow-hidden select-none"
     >
       {/* Top-Left Translucent Ivory & Blush Organza Swag */}
-      <div className="animate-pendant-sway absolute -left-2 -top-2 h-32 w-44 origin-top-left sm:h-48 sm:w-64 md:h-56 md:w-80">
+      <div className="animate-pendant-sway absolute -left-2 -top-2 h-[clamp(124px,18vw,340px)] w-[clamp(168px,24vw,450px)] origin-top-left">
         <SilkSwag mirror={false} lightsOff={lightsOff} />
       </div>
 
       {/* Top-Right Translucent Ivory & Blush Organza Swag */}
       <div
-        className="animate-pendant-sway absolute -right-2 -top-2 h-32 w-44 origin-top-right sm:h-48 sm:w-64 md:h-56 md:w-80"
+        className="animate-pendant-sway absolute -right-2 -top-2 h-[clamp(124px,18vw,340px)] w-[clamp(168px,24vw,450px)] origin-top-right"
         style={{ animationDelay: '-2.4s' }}
       >
         <SilkSwag mirror lightsOff={lightsOff} />

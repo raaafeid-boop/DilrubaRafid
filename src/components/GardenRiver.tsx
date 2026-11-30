@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { getOptimalCanvasDpr } from '../utils/performance';
 
 interface GardenRiverProps {
   opacity: number;
@@ -501,7 +502,7 @@ export const GardenRiver: React.FC<GardenRiverProps> = React.memo(({
       if (!container) return;
       width = Math.max(320, container.clientWidth);
       height = Math.max(76, container.clientHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getOptimalCanvasDpr(width);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -928,10 +929,29 @@ export const GardenRiver: React.FC<GardenRiverProps> = React.memo(({
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
 
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    resizeObserver?.observe(container);
+
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        lastTime = performance.now();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     let rafId = 0;
     let lastTime = performance.now();
 
     const renderFrame = (now: number) => {
+      if (document.hidden || opacityRef.current <= 0.01) {
+        lastTime = now;
+        if (!reducedMotion) {
+          rafId = requestAnimationFrame(renderFrame);
+        }
+        return;
+      }
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const timeSec = now / 1000;
@@ -1365,9 +1385,11 @@ export const GardenRiver: React.FC<GardenRiverProps> = React.memo(({
 
     return () => {
       cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
@@ -1378,7 +1400,7 @@ export const GardenRiver: React.FC<GardenRiverProps> = React.memo(({
       ref={containerRef}
       aria-hidden="true"
       style={{ opacity }}
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[6] h-[150px] sm:h-[190px] md:h-[224px] overflow-hidden select-none will-change-[opacity]"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[6] h-[var(--river-h)] overflow-hidden select-none will-change-[opacity]"
     >
       {/* Curving Grassy Shoreline & Papercraft Bank Silhouette */}
       <svg

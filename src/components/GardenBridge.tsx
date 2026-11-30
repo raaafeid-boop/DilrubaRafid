@@ -13,7 +13,7 @@ export const GardenBridgeBack: React.FC = React.memo(() => {
       className="pointer-events-none absolute inset-x-0 bottom-0 z-[8] select-none"
     >
       {/* Left Garden Land & Winding Footpath Wing (exact 1:1 edge alignment at x=0) */}
-      <div className="pointer-events-none absolute right-[99.85%] bottom-[-51.75px] h-[143.75px] w-[58vw] sm:bottom-[-60.75px] sm:h-[168.75px] md:bottom-[-69.75px] md:h-[193.75px]">
+      <div className="pointer-events-none absolute right-[99.85%] bottom-[calc(var(--bridge-h)*-0.5625)] h-[calc(var(--bridge-h)*1.5625)] w-[58vw]">
         <svg
           viewBox="0 0 600 200"
           preserveAspectRatio="none"
@@ -94,7 +94,7 @@ export const GardenBridgeBack: React.FC = React.memo(() => {
       </div>
 
       {/* Right Garden Land & Winding Footpath Wing (exact 1:1 edge alignment at x=1000) */}
-      <div className="pointer-events-none absolute left-[99.85%] bottom-[-51.75px] h-[143.75px] w-[58vw] sm:bottom-[-60.75px] sm:h-[168.75px] md:bottom-[-69.75px] md:h-[193.75px]">
+      <div className="pointer-events-none absolute left-[99.85%] bottom-[calc(var(--bridge-h)*-0.5625)] h-[calc(var(--bridge-h)*1.5625)] w-[58vw]">
         <svg
           viewBox="0 0 600 200"
           preserveAspectRatio="none"
@@ -178,7 +178,7 @@ export const GardenBridgeBack: React.FC = React.memo(() => {
       <svg
         viewBox="0 0 1000 128"
         preserveAspectRatio="none"
-        className="relative block h-[92px] w-full sm:h-[108px] md:h-[124px]"
+        className="relative block h-[var(--bridge-h)] w-full"
         fill="none"
       >
         <defs>
@@ -360,7 +360,7 @@ export const GardenBridgeFront: React.FC = React.memo(() => {
       <svg
         viewBox="0 0 1000 128"
         preserveAspectRatio="none"
-        className="block h-[92px] w-full sm:h-[108px] md:h-[124px]"
+        className="block h-[var(--bridge-h)] w-full"
         fill="none"
       >
         <defs>

@@ -15,18 +15,21 @@
     --ink-espresso: #3c262b;
     --rose-gold: #c99870;
     --champagne: #ebd7be;
+    --river-h: clamp(108px, 21.5vh, 360px);
+    --bridge-h: clamp(74px, 12.2vh, 215px);
+    --stage-w: min(94vw, clamp(860px, 76vw, 1920px));
   }
 
   html {
     scrollbar-gutter: stable;
+    overflow-x: clip;
   }
 
-  html,
   body {
     background-color: var(--bg-cream);
     color: var(--ink-espresso);
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 }
 

@@ -153,8 +153,8 @@ export const PapercraftCharacter: React.FC<PapercraftCharacterProps> = React.mem
         style={{
           aspectRatio: isGroom ? '363 / 497' : '383 / 430',
           height: isGroom
-            ? 'clamp(124px, 26vw, 250px)'
-            : 'clamp(112px, 23vw, 224px)',
+            ? 'clamp(104px, min(24vw, 27vh), 410px)'
+            : 'clamp(94px, min(21.5vw, 24.5vh), 370px)',
           transform: `translate3d(0, ${-(bounceLift + idleBreath)}px, 0) rotate(${leanDeg}deg) scale(${scaleX}, ${scaleY})`,
           transformOrigin: '50% 85%',
         }}
